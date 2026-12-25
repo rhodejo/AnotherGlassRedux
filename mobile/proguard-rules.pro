@@ -21,3 +21,8 @@
 #-renamesourcefileattribute SourceFile
 -keepnames class * implements java.io.Serializable
 -keepclassmembers class * implements java.io.Serializable { *; }
+
+# Shared RPC protocol classes are looked up by full class name at runtime via
+# Class.forName() in JsonMessageSerializer, and their fields/enum constants are
+# accessed by name by Gson. Renaming any of them breaks deserialization.
+-keep class com.damn.anotherglass.shared.** { *; }
