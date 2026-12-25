@@ -24,6 +24,39 @@ This is a fork of [inckie/AnotherGlass](https://github.com/inckie/AnotherGlass) 
 
 The additions of this fork were tested with a Glass Explorer Edition and a Pixel 10.
 
+## Install
+
+For the Explorer Edition, without building anything. You need:
+
+* Glass Explorer Edition, best with its last system update (XE22 or newer), which works without a Google account
+* A phone with Android 7 or newer, and Android 13 or newer to recognize voice commands
+* A computer with the [Android platform tools](https://developer.android.com/tools/releases/platform-tools), and a USB cable for Glass
+
+**On the phone**
+
+1. Open the [latest release](https://github.com/rhodejo/AnotherGlassRedux/releases/latest) and download the `AnotherGlass-phone` file.
+2. Open it, and allow the browser to install applications if Android asks.
+
+**On Glass**
+
+1. On Glass, open Settings, then Device info, and choose "Turn on debug".
+2. Connect Glass to the computer, and tap Glass to allow the connection. `adb devices` should list it as `device`. If it isn't there on Windows, install the [Google USB driver](https://developer.android.com/studio/run/win-usb).
+3. Download the `AnotherGlass-glass-explorer` file to the computer, and install it from the same folder:
+
+```
+adb install -r AnotherGlass-glass-explorer-1.0.apk
+```
+
+**Connect them**
+
+1. Pair Glass in the Bluetooth settings of the phone.
+2. Open AnotherGlass on the phone, and turn on the switch at the top.
+3. On Glass, tap the clock, swipe to `Connect to phone`, tap it, and choose `Bluetooth`.
+
+Then turn on what you want to use in the phone application, Android asks for the permissions. See [Running](#running) for the settings and other ways to connect.
+
+New versions install over the old one the same way, and keep the settings.
+
 ## Building
 
 The project consists of these modules:
