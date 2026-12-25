@@ -3,39 +3,30 @@ package com.damn.anotherglass.ui.notifications.filters
 import android.annotation.SuppressLint
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material.icons.outlined.FilterAlt
+import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarColors
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -47,11 +38,16 @@ import com.damn.anotherglass.extensions.notifications.filter.IFilterRepository
 import com.damn.anotherglass.extensions.notifications.filter.IImportExportController
 import com.damn.anotherglass.extensions.notifications.filter.NotificationFilter
 import com.damn.anotherglass.ui.AppRoute
+import com.damn.anotherglass.ui.mainscreen.widgets.DropDownMenuItem
+import com.damn.anotherglass.ui.mainscreen.widgets.SectionCard
+import com.damn.anotherglass.ui.mainscreen.widgets.SwitchRow
+import com.damn.anotherglass.ui.mainscreen.widgets.TopAppBarDropdownMenu
+import com.damn.anotherglass.ui.notifications.BackTopAppBar
+import com.damn.anotherglass.ui.notifications.EmptyState
 import com.damn.anotherglass.ui.theme.AnotherGlassTheme
 import com.damn.anotherglass.utility.AndroidAppDetailsProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,61 +59,38 @@ fun FilterListScreen(
     val filters by viewModel.filters.collectAsState()
     val isMediaIgnored by viewModel.isMediaNotificationsIgnored.collectAsState()
 
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.title_notification_filters)) },
-                colors = TopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    scrolledContainerColor = MaterialTheme.colorScheme.primary,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-                navigationIcon = {
-                    IconButton(onClick = { navController?.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                // You could add navigation back if this screen isn't the root
-                actions = {
-                    IconButton(onClick = {
-                        importExportController?.export()
-                    }) {
-                        Icon(
-                            imageVector = Icons.Filled.Download,
-                            contentDescription = "Export"
-                        )
-                    }
-                    IconButton(onClick = {
-                        importExportController?.import()
-                    }) {
-                        Icon(
-                            imageVector = Icons.Filled.Upload,
-                            contentDescription = "Import"
-                        )
-                    }
-                    IconButton(onClick = {
-                        navController?.navigate(AppRoute.NotificationHistory.route)
-                    }) {
-                        Icon(
-                            imageVector = Icons.Filled.History,
-                            contentDescription = "Notification History"
-                        )
-                    }
-                },
-            )
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = {
-                // Navigate to create a new filter (no filterId passed)
-                navController?.navigate(
-                    AppRoute.FilterEditScreen.buildFilterEditRoute(
+            BackTopAppBar(
+                stringResource(R.string.title_notification_filters), navController, scrollBehavior
+            ) {
+                IconButton(onClick = {
+                    navController?.navigate(AppRoute.NotificationHistory.route)
+                }) {
+                    Icon(
+                        Icons.Filled.History,
+                        contentDescription = stringResource(R.string.title_notification_history)
+                    )
+                }
+                TopAppBarDropdownMenu(
+                    listOf(
+                        DropDownMenuItem(stringResource(R.string.btn_import)) { importExportController?.import() },
+                        DropDownMenuItem(stringResource(R.string.btn_export)) { importExportController?.export() }
                     )
                 )
-            }) {
-                Icon(Icons.Filled.Add, contentDescription = "Add New Filter")
             }
+        },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                text = { Text(stringResource(R.string.btn_add_filter)) },
+                // screen readers only get this one
+                icon = { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.btn_add_filter)) },
+                onClick = {
+                    navController?.navigate(AppRoute.FilterEditScreen.buildFilterEditRoute())
+                }
+            )
         }
     ) { paddingValues ->
         Column(
@@ -125,42 +98,29 @@ fun FilterListScreen(
                 .padding(paddingValues)
                 .fillMaxSize()
         ) {
-            // Media notification filter toggle
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = stringResource(R.string.lbl_ignore_media_notifications),
-                    style = MaterialTheme.typography.bodyLarge
-                )
-                Switch(
+            SectionCard(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                SwitchRow(
+                    icon = Icons.Outlined.MusicNote,
+                    label = stringResource(R.string.lbl_ignore_media_notifications),
+                    summary = stringResource(R.string.summary_ignore_media_notifications),
                     checked = isMediaIgnored,
                     onCheckedChange = { viewModel.setMediaNotificationsIgnored(it) }
                 )
             }
-            HorizontalDivider()
 
             if (filters.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        stringResource(R.string.lbl_no_filters_defined),
-                        style = MaterialTheme.typography.bodyLarge,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(16.dp)
-                    )
-                }
+                EmptyState(
+                    Icons.Outlined.FilterAlt,
+                    stringResource(R.string.title_no_filters),
+                    stringResource(R.string.msg_no_filters),
+                    Modifier.padding(bottom = 72.dp) // the button
+                )
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    // the button doesn't cover the last one
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(filters, key = { it.id }) { filterItem ->
                         FilterCard(

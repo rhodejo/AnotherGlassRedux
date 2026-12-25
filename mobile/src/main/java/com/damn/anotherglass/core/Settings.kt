@@ -49,21 +49,32 @@ class Settings(context: Context) {
         get() = preferences.getBoolean(NOTIFICATIONS_ENABLED, false)
         set(enabled) = preferences.edit { putBoolean(NOTIFICATIONS_ENABLED, enabled) }
 
+    var isCalendarEnabled: Boolean
+        get() = preferences.getBoolean(CALENDAR_ENABLED, false)
+        set(enabled) = preferences.edit { putBoolean(CALENDAR_ENABLED, enabled) }
+
     var isMediaNotificationsIgnored: Boolean
         get() = preferences.getBoolean(IGNORE_MEDIA_NOTIFICATIONS, true)
         set(enabled) = preferences.edit { putBoolean(IGNORE_MEDIA_NOTIFICATIONS, enabled) }
 
     var hostMode: HostMode
-        get() = preferences.getString(HOST_MODE, HostMode.WiFi.value)?.let { mode ->
+        get() = preferences.getString(HOST_MODE, HostMode.Bluetooth.value)?.let { mode ->
             HostMode.entries.firstOrNull { mode == it.value }
-        } ?: HostMode.WiFi
+        } ?: HostMode.Bluetooth
         set(mode) = preferences.edit { putString(HOST_MODE, mode.value) }
+
+    /** Each user adds their own, it enables "play <song>" by voice. Empty if not set. */
+    var youTubeApiKey: String
+        get() = preferences.getString(YOUTUBE_API_KEY, null).orEmpty()
+        set(key) = preferences.edit { putString(YOUTUBE_API_KEY, key) }
 
     companion object {
         private const val sPreferencesName = "anotherglass"
         const val GPS_ENABLED = "gps_enabled"
         const val NOTIFICATIONS_ENABLED = "notifications_enabled"
         const val IGNORE_MEDIA_NOTIFICATIONS = "ignore_media_notifications"
+        const val CALENDAR_ENABLED = "calendar_enabled"
         const val HOST_MODE = "host_mode"
+        const val YOUTUBE_API_KEY = "youtube_api_key"
     }
 }

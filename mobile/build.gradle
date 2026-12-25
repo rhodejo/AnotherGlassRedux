@@ -46,8 +46,11 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+    lint {
+        // Android Studio writes local.properties
+        disable 'PropertyEscape'
+    }
     buildFeatures {
-        viewBinding true
         compose true
     }
     composeOptions {
@@ -98,6 +101,8 @@ dependencies {
     implementation "androidx.compose.material:material-icons-extended"
     implementation "com.google.accompanist:accompanist-drawablepainter:0.37.3"
 
+    testImplementation 'junit:junit:4.13.2'
+    androidTestImplementation platform('androidx.compose:compose-bom:2026.09.00')
     androidTestImplementation 'androidx.compose.ui:ui-test-junit4'
     debugImplementation 'androidx.compose.ui:ui-tooling'
     debugImplementation 'androidx.compose.ui:ui-test-manifest'

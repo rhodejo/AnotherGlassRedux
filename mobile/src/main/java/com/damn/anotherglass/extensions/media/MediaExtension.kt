@@ -2,14 +2,18 @@ package com.damn.anotherglass.extensions.media
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.net.Uri
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.KeyEvent
 import androidx.core.graphics.scale
 import com.damn.xray.core.Logger
 import com.damn.anotherglass.core.GlassService
@@ -22,6 +26,7 @@ import com.damn.anotherglass.shared.media.MediaStateData
 import com.damn.anotherglass.shared.rpc.RPCMessage
 import com.damn.anotherglass.utility.AndroidAppDetailsProvider
 import com.damn.anotherglass.utility.toJpegBinaryData
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 class MediaExtension(
@@ -107,6 +112,105 @@ class MediaExtension(
         // Some players emit delayed/incomplete callbacks for rapid transport commands.
         // Force a short follow-up sync so Glass receives the final track metadata.
         schedulePostCommandSync()
+    }
+
+    enum class PlayResult { Played, NotAvailable, NotRunning }
+
+    /**
+     * Plays the first of the YouTube video ids that YouTube Music accepts.
+     *
+     * Its link starts YouTube Music if needed, brings it to the front and plays, also while the
+     * phone is locked. That takes [openApp], the permission to open apps from background. The
+     * other ids, and all of them without the permission, go to the running player.
+     *
+     * YouTube Music advertises PLAY_FROM_SEARCH, but its search fails for third party callers
+     * ("Requested entity was not found"), and its media browser refuses to connect.
+     */
+    suspend fun playYouTubeMusic(videoIds: List<String>, openApp: Boolean): PlayResult {
+        if (!openApp && youTubeMusic() == null) return PlayResult.NotRunning
+        for ((index, videoId) in videoIds.withIndex()) {
+            val requestedAt = SystemClock.elapsedRealtime()
+            val byLink = openApp && index == 0
+            if (byLink) openYouTubeMusic(Intent(Intent.ACTION_VIEW, youTubeMusicUri(videoId)))
+            else youTubeMusic()?.transportControls?.playFromUri(youTubeMusicUri(videoId), Bundle())
+
+            if (awaitYouTubeMusic() == null) return PlayResult.NotRunning
+            var failed = false
+            repeat(PLAY_CHECKS) {
+                delay(PLAY_CHECK_INTERVAL_MS)
+                val state = youTubeMusic()?.playbackState
+                // ignore an error left over from an earlier request
+                if (state?.state == PlaybackState.STATE_ERROR &&
+                    state.lastPositionUpdateTime >= requestedAt) failed = true
+            }
+            val controller = youTubeMusic() ?: return PlayResult.NotRunning
+            if (!failed) {
+                // the app was opened, but didn't start the song on its own
+                if (byLink && !controller.isPlaying())
+                    controller.transportControls.playFromUri(youTubeMusicUri(videoId), Bundle())
+                return PlayResult.Played
+            }
+            log.w(TAG, "YouTube Music can't play $videoId: ${controller.playbackState?.errorMessage}")
+        }
+        return PlayResult.NotAvailable
+    }
+
+    /** Continues what was playing. If no other player is active, opens YouTube Music for that. */
+    suspend fun resumeMusic(openApp: Boolean): PlayResult {
+        val current = activeController
+        if (current != null && (current.packageName != YOUTUBE_MUSIC_PACKAGE || !openApp)) {
+            onCommand(MediaCommandData(MediaCommandData.Command.Play))
+            return PlayResult.Played
+        }
+        val launcher = service.packageManager.getLaunchIntentForPackage(YOUTUBE_MUSIC_PACKAGE)
+        if (!openApp || launcher == null) return PlayResult.NotRunning
+        openYouTubeMusic(launcher)
+        repeat(START_CHECKS) { check ->
+            delay(PLAY_CHECK_INTERVAL_MS)
+            val controller = youTubeMusic()
+            when {
+                controller?.isPlaying() == true -> return PlayResult.Played
+                // it may take a moment to react
+                check % PLAY_RETRY_CHECKS != 1 -> Unit
+                controller != null -> controller.transportControls.play()
+                // it has no player until it gets something to play
+                else -> pressPlay()
+            }
+        }
+        return PlayResult.NotAvailable
+    }
+
+    /** What the button of a headset does, reaches YouTube Music while it has no player yet. */
+    private fun pressPlay() {
+        val receiver = service.packageManager
+            .queryBroadcastReceivers(Intent(Intent.ACTION_MEDIA_BUTTON).setPackage(YOUTUBE_MUSIC_PACKAGE), 0)
+            .firstOrNull()?.activityInfo ?: return
+        log.i(TAG, "Sending the play button to ${receiver.name}")
+        for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) service.sendOrderedBroadcast(
+            Intent(Intent.ACTION_MEDIA_BUTTON)
+                .setClassName(receiver.packageName, receiver.name)
+                .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(action, KeyEvent.KEYCODE_MEDIA_PLAY)), null
+        )
+    }
+
+    private fun openYouTubeMusic(intent: Intent) = service.startActivity(
+        intent.setPackage(YOUTUBE_MUSIC_PACKAGE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    )
+
+    private fun youTubeMusic(): MediaController? =
+        getActiveSessionsSafe().firstOrNull { it.packageName == YOUTUBE_MUSIC_PACKAGE }
+
+    private suspend fun awaitYouTubeMusic(): MediaController? {
+        repeat(START_CHECKS) {
+            youTubeMusic()?.let { return it }
+            delay(PLAY_CHECK_INTERVAL_MS)
+        }
+        return youTubeMusic()
+    }
+
+    private fun MediaController.isPlaying(): Boolean = when (playbackState?.state) {
+        PlaybackState.STATE_PLAYING, PlaybackState.STATE_BUFFERING, PlaybackState.STATE_CONNECTING -> true
+        else -> false
     }
 
     private fun schedulePostCommandSync() {
@@ -306,11 +410,24 @@ class MediaExtension(
 
     companion object {
         private const val TAG = "MediaExtension"
+        private const val PLAY_CHECKS = 6
+        private const val PLAY_RETRY_CHECKS = 5
+        private const val START_CHECKS = 20 // 10 s, YouTube Music may have to start first
+        private const val PLAY_CHECK_INTERVAL_MS = 500L
+        const val YOUTUBE_MUSIC_PACKAGE = "com.google.android.apps.youtube.music"
+
+        fun youTubeMusicUri(videoId: String): Uri =
+            Uri.parse("https://music.youtube.com/watch").buildUpon()
+                .appendQueryParameter("v", videoId).build()
+
         private const val POSITION_THROTTLE_MS = 1000L
         private const val POST_COMMAND_SYNC_DELAY_MS = 250L
         private const val POST_COMMAND_SYNC_DELAY_LATE_MS = 900L
-        private const val ARTWORK_SIZE_PX = 360
-        private const val ARTWORK_JPEG_QUALITY = 95
+        // Keep the artwork payload small: it travels as base64 on a single JSON line over
+        // Bluetooth, and oversized frames were corrupting/overflowing the link. 200px @ q70
+        // is ample for the small Glass media card.
+        private const val ARTWORK_SIZE_PX = 200
+        private const val ARTWORK_JPEG_QUALITY = 70
     }
 }
 

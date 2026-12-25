@@ -43,11 +43,23 @@ class NotificationController {
         }
     }
 
-    private fun NotificationData.matches(target: NotificationData) =
-        id == target.id && packageName == target.packageName
+    /** Called with a notification that the wearer has dismissed. */
+    var onDismissedByUser: ((NotificationData) -> Unit)? = null
 
-    private fun NotificationData.matches(target: NotificationId) =
-        id == target.id && packageName == target.packageName
+    /** Unlike [dismissNotification], also reports it, so it can be cleared on the phone. */
+    fun dismissByUser(notificationId: NotificationId) {
+        val data = find(notificationId) ?: return
+        dismissNotification(notificationId)
+        onDismissedByUser?.invoke(data)
+    }
+
+    fun find(notificationId: NotificationId): NotificationData? =
+        _notifications.value.firstOrNull { it.matches(notificationId) }
+
+    private fun NotificationData.matches(target: NotificationData) =
+        matches(NotificationId(target))
+
+    private fun NotificationData.matches(target: NotificationId) = NotificationId(this) == target
 
     companion object {
         private const val TAG = "NotificationController"

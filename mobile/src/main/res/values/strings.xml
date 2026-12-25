@@ -1,38 +1,163 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">AnotherGlass</string>
-    <string name="msg_send_failed">Send failed</string>
-    <string name="service_waiting_for_connection">Waiting for connection…</string>
+
+    <!-- Service -->
+    <string name="service_waiting_for_connection">Waiting for Glass</string>
     <string name="service_connected_to_s">Connected to %s</string>
-    <string name="service_disconnected">Disconnected</string>
-    <string name="service_shutdown">RPC host has stopped, terminating GlassService</string>
-    <string name="btn_stop">Stop</string>
-    <string name="notification_channel_state">AnotherGlass Service</string>
-    <string name="lbl_connection_type">Connection type</string>
-    <string name="lbl_enable_gps">Enable GPS</string>
-    <string name="lbl_show_ip_address">Local IP address QR code</string>
-    <string name="btn_show_ip_address">Generate</string>
-    <string name="btn_connect_wifi">Setup WiFi connection</string>
-    <string name="lbl_ssid">SSID</string>
+    <string name="service_disconnected">Glass disconnected</string>
+    <string name="service_shutdown">AnotherGlass has stopped</string>
+    <string name="btn_stop">Turn off</string>
+    <string name="notification_channel_state">Connection to Glass</string>
+
+    <!-- Main screen: connection -->
+    <string name="connection_off">Off</string>
+    <string name="connection_waiting">Waiting for Glass</string>
+    <string name="connection_connected">Connected</string>
+    <string name="summary_state_off">Turn on to connect to Glass</string>
+    <string name="summary_state_waiting">Over %s</string>
+    <string name="msg_how_to_connect">On Glass, tap the clock and choose \"Connect to phone\".</string>
+    <string name="mode_bluetooth">Bluetooth</string>
+    <string name="mode_wifi">Wi-Fi</string>
+    <string name="device_battery">%1$s, battery %2$d%%</string>
+    <string name="device_charging">%1$s, battery %2$d%%, charging</string>
+    <string name="menu_more">More options</string>
+    <string name="menu_test_notification">Send test notification</string>
+    <string name="menu_logs">Logs</string>
+    <string name="test_notification_title">Test notification %1$d</string>
+    <string name="test_notification_text">This notification should also be on Glass</string>
+
+    <!-- Main screen: what plays -->
+    <string name="media_unknown_title">Unknown title</string>
+    <string name="media_previous">Previous</string>
+    <string name="media_play">Play</string>
+    <string name="media_pause">Pause</string>
+    <string name="media_next">Next</string>
+
+    <!-- Main screen: settings -->
+    <string name="group_show_on_glass">Show on Glass</string>
+    <string name="lbl_enable_notifications">Notifications</string>
+    <string name="summary_notifications">Messages, music and directions</string>
+    <string name="summary_notification_filters">Choose what gets to Glass</string>
+    <string name="lbl_enable_gps">Location and map</string>
+    <string name="summary_gps">Uses the location of this phone</string>
+    <string name="lbl_calendar">Calendar</string>
+    <string name="summary_calendar">Your events for the next 7 days</string>
+
+    <string name="group_voice">Voice and assistant</string>
+    <string name="lbl_open_apps">Open apps by voice</string>
+    <string name="summary_open_apps">Lets voice commands open Maps and YouTube Music</string>
+    <string name="lbl_assistant_reader">Assistant answers</string>
+    <string name="summary_assistant_reader">Shows on Glass what Gemini says</string>
+    <string name="lbl_song_search">Play songs by name</string>
+    <string name="summary_song_search_on">Ready, your YouTube key is added</string>
+    <string name="summary_song_search_off">Needs a free YouTube key</string>
+
+    <string name="group_wifi">Wi-Fi</string>
+    <string name="lbl_glass_wifi">Connect Glass to Wi-Fi</string>
+    <string name="summary_glass_wifi">Send a network and its password to Glass</string>
+    <string name="summary_glass_wifi_disconnected">Available when Glass is connected</string>
+    <string name="lbl_qr_code">Show QR code</string>
+    <string name="summary_qr_code">Glass scans it to find this phone</string>
+
+    <!-- Permissions -->
+    <string name="msg_notification_listener_service_title">Allow access to notifications</string>
+    <string name="notification_listener_service_message">To show notifications, music and directions on Glass, turn on AnotherGlass in the next screen.</string>
+    <string name="msg_no_calendar_permission">Allow access to the calendar in the App info of AnotherGlass</string>
+    <string name="msg_no_gps_permission">Allow access to the location in the App info of AnotherGlass</string>
+
+    <!-- Glass WiFi and QR code -->
+    <string name="msg_glass_wifi">Glass only works with 2.4 GHz networks.</string>
+    <string name="msg_glass_wifi_open">Leave empty if there is none</string>
+    <string name="title_qr_code">Address of this phone</string>
+    <string name="msg_qr_code">On Glass, tap the clock, then choose \"Connect to phone\" and \"Scan QR code\".</string>
+    <string name="msg_no_wifi">Connect this phone to a Wi-Fi network first.</string>
+    <string name="lbl_ssid">Network name</string>
     <string name="lbl_password">Password</string>
-    <string name="lbl_enable_service">Enable service</string>
-    <string name="msg_notification_listener_service_title">Notification forwarding</string>
-    <string name="notification_listener_service_message">Please enable notification listener service to use this feature</string>
-    <string name="lbl_enable_notifications">Enable notifications mirroring</string>
-    <string name="lbl_ignore_media_notifications">Ignore media notifications</string>
-    <string name="msg_no_gps_permission">Permission not granted, cannot start GPS</string>
-    <string name="lbl_dbg_notifications">Debug Notification</string>
-    <string name="title_activity_notifications_history">Notifications History</string>
-    <string name="filter_action_block">Block Notification</string>
-    <string name="filter_action_allow_with_notification">Allow &amp; Notify Me</string>
-    <string name="filter_action_allow_silently">Allow Silently</string>
-    <string name="btn_create_filter">Create Filter</string>
+    <string name="btn_connect">Connect</string>
+    <string name="btn_done">Done</string>
+    <string name="btn_show">Show</string>
+    <string name="btn_hide">Hide</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_back">Back</string>
     <string name="btn_edit">Edit</string>
     <string name="btn_delete">Delete</string>
-    <string name="lbl_no_notification_history">No notification history available.</string>
-    <string name="title_notification_history">Notification History</string>
-    <string name="title_notification_filters">Notification Filters</string>
-    <string name="lbl_no_filters_defined">No filters defined yet.\nClick the \'+\' button to add one.</string>
-    <string name="title_create_filter">Create Filter</string>
-    <string name="title_edit_filter">Edit Filter</string>
+
+    <!-- YouTube key -->
+    <string name="title_youtube_key">YouTube API key</string>
+    <string name="msg_youtube_key">Lets you say \"play\" and a song name on Glass. Create a free key in Google Cloud with YouTube Data API v3 enabled, then paste it here. It is stored only on this phone.</string>
+    <string name="btn_get_youtube_key">Get a key</string>
+    <string name="msg_youtube_key_checking">Checking with Google…</string>
+    <string name="msg_youtube_key_saved">Key saved, song search is ready</string>
+    <string name="msg_youtube_key_removed">Key removed</string>
+    <string name="msg_youtube_key_rejected">Not saved. Google says: %1$s</string>
+    <string name="msg_youtube_key_unchecked">Key saved, but it could not be checked without internet</string>
+
+    <!-- Calendar on Glass -->
+    <string name="calendar_today">Today</string>
+    <string name="calendar_tomorrow">Tomorrow</string>
+    <string name="calendar_all_day">All day</string>
+    <string name="calendar_untitled">(No title)</string>
+    <string name="calendar_until">Now, until %s</string>
+
+    <!-- Accessibility service -->
+    <string name="assistant_reader_label">AnotherGlass: assistant answers</string>
+    <string name="assistant_reader_summary">Shows on Glass what Gemini answers</string>
+    <string name="assistant_reader_description">When you talk to Gemini through Glass, this reads its answer from the Gemini window and shows it on Glass. It only looks at the Gemini window, and only during such a conversation. Nothing is stored, or sent anywhere except to your Glass.</string>
+
+    <!-- Notification filters -->
+    <string name="title_notification_filters">Notification filters</string>
+    <string name="lbl_ignore_media_notifications">Hide media notifications</string>
+    <string name="summary_ignore_media_notifications">Music has its own card on Glass</string>
+    <string name="title_no_filters">No filters yet</string>
+    <string name="msg_no_filters">All notifications get to Glass. Add a filter to block some, or start from one in the history.</string>
+    <string name="btn_add_filter">Add filter</string>
+    <string name="btn_import">Import</string>
+    <string name="btn_export">Export</string>
+    <string name="msg_exported">Saved to %1$s</string>
+    <string name="msg_export_failed">Could not save the filters: %1$s</string>
+    <string name="msg_imported">Filters imported</string>
+    <string name="msg_import_failed">Could not import the filters: %1$s</string>
+    <string name="title_delete_filter">Delete filter?</string>
+    <string name="msg_delete_filter">\"%1$s\" will be deleted.</string>
+    <string name="filter_action_block">Block</string>
+    <string name="filter_action_allow_with_notification">Show and notify me</string>
+    <string name="filter_action_allow_silently">Show silently</string>
+
+    <!-- Filter editor -->
+    <string name="title_create_filter">New filter</string>
+    <string name="title_edit_filter">Edit filter</string>
+    <string name="lbl_filter_name">Name</string>
+    <string name="lbl_filter_package">App package name</string>
+    <string name="summary_filter_package">Leave empty for all apps</string>
+    <string name="lbl_filter_enabled">Use this filter</string>
+    <string name="lbl_filter_action">What to do</string>
+    <string name="title_conditions">Conditions</string>
+    <string name="msg_no_conditions">Without conditions, the filter applies to every notification of the app.</string>
+    <string name="btn_add_condition">Add condition</string>
+    <string name="btn_remove_condition">Remove condition</string>
+    <string name="match_all">Match all</string>
+    <string name="match_any">Match any</string>
+    <string name="lbl_condition_type">Condition</string>
+    <string name="lbl_condition_value">Text</string>
+    <string name="condition_title_contains">Title contains</string>
+    <string name="condition_title_equals">Title is</string>
+    <string name="condition_text_contains">Text contains</string>
+    <string name="condition_text_equals">Text is</string>
+    <string name="condition_ticker_contains">Ticker contains</string>
+    <string name="condition_ticker_equals">Ticker is</string>
+    <string name="condition_ongoing">Ongoing</string>
+    <string name="condition_ongoing_yes">Only ongoing notifications</string>
+    <string name="condition_ongoing_no">Only notifications that are not ongoing</string>
+
+    <!-- Notification history -->
+    <string name="title_notification_history">Notification history</string>
+    <string name="title_no_history">Nothing here yet</string>
+    <string name="msg_no_history">Notifications show up here while Glass is connected.</string>
+    <string name="btn_clear_history">Clear history</string>
+    <string name="btn_refresh">Refresh</string>
+    <string name="btn_create_filter">Create filter</string>
+    <string name="unknown_app">Unknown app</string>
+    <string name="notification_ticker">Ticker: %1$s</string>
+    <string name="notification_ongoing">Ongoing</string>
 </resources>

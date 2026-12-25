@@ -10,7 +10,7 @@ import android.view.Menu;
 import android.view.MenuItem;
 
 /**
- * A transparent {@link Activity} displaying a "Stop" options menu to remove the {@link LiveCard}.
+ * A transparent {@link Activity} displaying a "Hide" options menu to remove the {@link LiveCard}.
  */
 public class BroadcastingStopMenuActivity extends Activity {
 
@@ -40,15 +40,14 @@ public class BroadcastingStopMenuActivity extends Activity {
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        getMenuInflater().inflate(R.menu.host_card, menu);
+        getMenuInflater().inflate(R.menu.ongoing_card, menu);
         return true;
     }
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         int id = item.getItemId();
-        if (id == R.id.action_stop) {
-            // Stop the service which will unpublish the live card.
+        if (id == R.id.action_hide) {
             sendBroadcast(broadcastIntent);
             return true;
         }

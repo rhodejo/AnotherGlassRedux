@@ -78,11 +78,10 @@ public class MockGPS {
             location1.setLongitude(location.longitude);
             location1.setAccuracy(location.accuracy);
             location1.setAltitude(location.altitude);
-            location1.setElapsedRealtimeNanos(SystemClock.elapsedRealtime() * 1000);
+            location1.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
             location1.setSpeed(location.speed);
             location1.setBearing(location.bearing);
             location1.setTime(System.currentTimeMillis());
-            Log.d(LOG_TAG, location1.toString());
             locationManager.setTestProviderLocation(LocationManager.GPS_PROVIDER, location1);
         } catch (Exception e) {
             Log.e(LOG_TAG, "Failed to post mock GPS", e);

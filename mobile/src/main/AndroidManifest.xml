@@ -16,6 +16,12 @@
     <uses-permission android:name="android.permission.BLUETOOTH" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- Lets voice commands open Maps and YouTube Music while this app is in background -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Keeps a locked phone from falling asleep in the middle of a voice command -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Agenda on Glass -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- GPS extension -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -40,9 +46,21 @@
             </intent-filter>
         </service>
         <service
+            android:name=".extensions.assistant.AssistantReader"
+            android:exported="true"
+            android:label="@string/assistant_reader_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/assistant_reader" />
+        </service>
+        <service
             android:name=".core.GlassService"
             android:enabled="true"
-            android:exported="true" />
+            android:exported="false" />
 
         <activity
             android:name=".ui.MainActivity"
@@ -53,6 +71,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".extensions.voice.WakeUpActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity
             android:name=".logging.LogActivity"
             android:theme="@style/Theme.AppCompat.Light.NoActionBar" />

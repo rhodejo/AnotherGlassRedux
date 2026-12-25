@@ -1,15 +1,11 @@
 package com.damn.anotherglass.ui.notifications.filters
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -22,7 +18,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,13 +29,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.damn.anotherglass.R
 import com.damn.anotherglass.extensions.notifications.filter.FilterAction
+import com.damn.anotherglass.ui.notifications.AppIcon
+import com.damn.anotherglass.ui.notifications.editfilter.toDisplayString
 import com.damn.anotherglass.ui.theme.AnotherGlassTheme
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
 
@@ -57,58 +52,42 @@ fun FilterCard(
     var showMenu by remember { mutableStateOf(false) }
 
     Card(
+        onClick = onEdit,
         modifier = modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
     ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Column(modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (filterItem.appDetails?.icon != null) {
-                    Image(
-                        painter = rememberDrawablePainter(drawable = filterItem.appDetails.icon),
-                        contentDescription = "App Icon",
-                        modifier = Modifier.size(44.dp)
-                    )
-                } else {
-                    Surface(
-                        modifier = Modifier.size(44.dp),
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.primaryContainer
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = filterItem.name.take(1).uppercase(),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
+                AppIcon(
+                    filterItem.appDetails?.icon?.let { rememberDrawablePainter(drawable = it) },
+                    filterItem.name, 40.dp
+                )
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .padding(horizontal = 16.dp)
+                ) {
                     Text(
                         text = filterItem.name,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    if (filterItem.description.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = filterItem.description,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontStyle = FontStyle.Italic,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = filterItem.action.toDisplayStringList(),
-                        style = MaterialTheme.typography.bodySmall,
+                        text = filterItem.action.toDisplayString(),
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (filterItem.description.isNotEmpty()) Text(
+                        text = filterItem.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -120,7 +99,7 @@ fun FilterCard(
                         IconButton(onClick = { showMenu = true }) {
                             Icon(
                                 Icons.Filled.MoreVert,
-                                contentDescription = "More actions"
+                                contentDescription = stringResource(R.string.menu_more)
                             )
                         }
                         DropdownMenu(
@@ -171,8 +150,8 @@ fun FilterCard(
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
-            title = { Text("Delete Filter") },
-            text = { Text("Are you sure you want to delete the filter \"${filterItem.name}\"? This action cannot be undone.") },
+            title = { Text(stringResource(R.string.title_delete_filter)) },
+            text = { Text(stringResource(R.string.msg_delete_filter, filterItem.name)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -180,24 +159,16 @@ fun FilterCard(
                         showDeleteDialog = false
                     }
                 ) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.btn_delete), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = false }) {
-                    Text("Cancel")
+                    Text(stringResource(android.R.string.cancel))
                 }
             }
         )
     }
-}
-
-@Composable
-fun FilterAction?.toDisplayStringList(): String = when (this) {
-    null -> "Not Set"
-    FilterAction.BLOCK -> stringResource(R.string.filter_action_block)
-    FilterAction.ALLOW_WITH_NOTIFICATION -> stringResource(R.string.filter_action_allow_with_notification)
-    FilterAction.ALLOW_SILENTLY -> stringResource(R.string.filter_action_allow_silently)
 }
 
 @Preview

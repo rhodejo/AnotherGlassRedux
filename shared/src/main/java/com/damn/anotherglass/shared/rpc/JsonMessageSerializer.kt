@@ -1,5 +1,6 @@
 package com.damn.anotherglass.shared.rpc
 
+import android.util.Log
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonDeserializationContext
@@ -52,16 +53,22 @@ internal class JsonMessageSerializer(inputStream: InputStream, outputStream: Out
         val line = reader.readLine()
         try {
             return gson.fromJson(line, RPCMessage::class.java)
-        } catch (e: JsonParseException) {
-            throw Exception("Unable to parse message: $line", e)
-        } catch (e: NullPointerException) {
-            throw Exception("Unable to parse message: $line", e)
+        } catch (e: RuntimeException) {
+            // Messages are separated by lines, so the next one is not affected. Closing the
+            // connection would lose more than one message. Do not log the content, it is private.
+            Log.w(TAG, "Skipping a message that can't be parsed (${line?.length} characters)")
+            return RPCMessage(MALFORMED, null, null)
         }
     }
 
     @Throws(Exception::class)
     override fun isReady(): Boolean {
         return reader.ready()
+    }
+
+    private companion object {
+        const val TAG = "JsonMessageSerializer"
+        const val MALFORMED = "malformed" // not a known service, so it is ignored
     }
 
     private class RPCMessageDeserializer : JsonDeserializer<RPCMessage?> {

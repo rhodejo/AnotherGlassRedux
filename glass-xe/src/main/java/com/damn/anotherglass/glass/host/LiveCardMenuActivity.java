@@ -6,7 +6,7 @@ import android.view.Menu;
 import android.view.MenuItem;
 
 /**
- * A transparent {@link Activity} displaying a "Stop" options menu to remove the {@link LiveCard}.
+ * A transparent {@link Activity} displaying a "Disconnect" options menu to remove the {@link LiveCard}.
  */
 public class LiveCardMenuActivity extends Activity {
 

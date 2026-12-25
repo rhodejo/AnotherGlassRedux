@@ -2,42 +2,32 @@ package com.damn.anotherglass.ui.notifications.editfilter
 
 import android.annotation.SuppressLint
 import android.app.Application
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Done
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.outlined.FilterAlt
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarColors
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -50,6 +40,9 @@ import com.damn.anotherglass.extensions.notifications.filter.FilterConditionItem
 import com.damn.anotherglass.extensions.notifications.filter.IFilterRepository
 import com.damn.anotherglass.extensions.notifications.filter.from
 import com.damn.anotherglass.ui.AppRoute
+import com.damn.anotherglass.ui.mainscreen.widgets.SectionCard
+import com.damn.anotherglass.ui.mainscreen.widgets.SwitchRow
+import com.damn.anotherglass.ui.notifications.BackTopAppBar
 import com.damn.anotherglass.ui.theme.AnotherGlassTheme
 
 @OptIn(ExperimentalMaterial3Api::class) // For TopAppBar, etc.
@@ -58,62 +51,43 @@ fun FilterEditScreen(
     navController: NavController?,
     viewModel: FilterEditViewModel
 ) {
-    LocalContext.current
     val filterName by viewModel.filterName
     val isFilterEnabled by viewModel.isFilterEnabled
     val matchAllConditions by viewModel.matchAllConditions
     // conditions is a SnapshotStateList, observed directly
     val currentAction by viewModel.filterAction // Get current action
-    var actionMenuExpanded by remember { mutableStateOf(false) }
 
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        if (viewModel.filterId.value == null)
-                            stringResource(R.string.title_create_filter)
-                        else
-                            stringResource(R.string.title_edit_filter)
-                    )
-                },
-                colors = TopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    scrolledContainerColor = MaterialTheme.colorScheme.primary,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-                navigationIcon = {
-                    IconButton(onClick = { navController?.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            BackTopAppBar(
+                stringResource(
+                    if (viewModel.filterId.value == null) R.string.title_create_filter
+                    else R.string.title_edit_filter
+                ), navController, scrollBehavior
+            ) {
+                TextButton(onClick = {
+                    viewModel.saveFilter {
+                        navController?.popBackStack() // Navigate back after saving
                     }
-                },
-                actions = {
-                    IconButton(onClick = {
-                        viewModel.saveFilter {
-                            navController?.popBackStack() // Navigate back after saving
-                        }
-                    }) {
-                        Icon(Icons.Filled.Done, contentDescription = "Save Filter")
-                    }
-                }
-            )
+                }) { Text(stringResource(R.string.btn_save)) }
+            }
         }
     ) { paddingValues ->
         LazyColumn(
             modifier = Modifier
                 .padding(paddingValues)
-                .padding(16.dp)
+                .imePadding()
                 .fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Filter Name
             item {
                 OutlinedTextField(
                     value = filterName,
                     onValueChange = { viewModel.filterName.value = it },
-                    label = { Text("Filter Name") },
+                    label = { Text(stringResource(R.string.lbl_filter_name)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -123,122 +97,67 @@ fun FilterEditScreen(
                 OutlinedTextField(
                     value = viewModel.packageName.value,
                     onValueChange = { viewModel.packageName.value = it },
-                    label = { Text("Package Name (Optional)") },
+                    label = { Text(stringResource(R.string.lbl_filter_package)) },
+                    supportingText = { Text(stringResource(R.string.summary_filter_package)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    placeholder = { Text("e.g., com.google.android.gm") }
+                    placeholder = { Text("com.google.android.gm") }
                 )
             }
 
-            // Is Enabled Switch
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("Enabled", style = MaterialTheme.typography.bodyLarge)
-                    Switch(
+                Choice(
+                    label = stringResource(R.string.lbl_filter_action),
+                    options = viewModel.availableFilterActions,
+                    selected = currentAction,
+                    name = { it.toDisplayString() },
+                    onSelect = { viewModel.filterAction.value = it }
+                )
+            }
+
+            item {
+                SectionCard {
+                    SwitchRow(
+                        icon = Icons.Outlined.FilterAlt,
+                        label = stringResource(R.string.lbl_filter_enabled),
                         checked = isFilterEnabled,
                         onCheckedChange = { viewModel.isFilterEnabled.value = it }
                     )
                 }
             }
 
-            // Filter Action Dropdown
             item {
-                Text("Action to perform:", style = MaterialTheme.typography.titleMedium)
-                Spacer(modifier = Modifier.height(4.dp))
-                ExposedDropdownMenuBox(
-                    expanded = actionMenuExpanded,
-                    onExpandedChange = { actionMenuExpanded = !actionMenuExpanded },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    OutlinedTextField(
-                        value = currentAction.toDisplayString(), // Use a helper for pretty display
-                        onValueChange = {}, // Not directly editable
-                        readOnly = true,
-                        label = { Text("Action") },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = actionMenuExpanded) },
-                        modifier = Modifier
-                            .menuAnchor()
-                            .fillMaxWidth()
-                    )
-                    ExposedDropdownMenu(
-                        expanded = actionMenuExpanded,
-                        onDismissRequest = { actionMenuExpanded = false }
-                    ) {
-                        viewModel.availableFilterActions.forEach { action ->
-                            DropdownMenuItem(
-                                text = { Text(action.toDisplayString()) },
-                                onClick = {
-                                    viewModel.filterAction.value = action
-                                    actionMenuExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
+                Text(
+                    stringResource(R.string.title_conditions),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 16.dp, top = 12.dp)
+                )
             }
 
-            // Match Type (AND/OR)
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        "Match:",
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(
-                            selected = matchAllConditions,
-                            onClick = { viewModel.matchAllConditions.value = true }
-                        )
-                        Text(
-                            "All (AND)",
-                            Modifier
-                                .clickable { viewModel.matchAllConditions.value = true }
-                        )
-                        RadioButton(
-                            selected = !matchAllConditions,
-                            onClick = { viewModel.matchAllConditions.value = false }
-                        )
-                        Text(
-                            "Any (OR)",
-                            Modifier
-                                .clickable { viewModel.matchAllConditions.value = false }
-                        )
-                    }
-                }
-            }
-
-            // Conditions Header
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("Conditions", style = MaterialTheme.typography.titleMedium)
-                    IconButton(onClick = { viewModel.addCondition() }) {
-                        Icon(Icons.Filled.Add, contentDescription = "Add Condition")
-                    }
-                }
-            }
-
-            // List of Conditions
             if (viewModel.conditions.isEmpty()) {
                 item {
                     Text(
-                        "No conditions added. This filter will match all notifications if enabled (or none, depending on default interpretation).",
-                        style = MaterialTheme.typography.bodySmall
+                        stringResource(R.string.msg_no_conditions),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp)
                     )
                 }
             } else {
+                // it makes no difference for one
+                if (viewModel.conditions.size > 1) item {
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        listOf(true to R.string.match_all, false to R.string.match_any)
+                            .forEachIndexed { index, (value, label) ->
+                                SegmentedButton(
+                                    selected = matchAllConditions == value,
+                                    onClick = { viewModel.matchAllConditions.value = value },
+                                    shape = SegmentedButtonDefaults.itemShape(index, 2)
+                                ) { Text(stringResource(label)) }
+                            }
+                    }
+                }
                 itemsIndexed(
                     viewModel.conditions,
                     key = { _, item -> item.id }) { index, conditionItem ->
@@ -246,14 +165,16 @@ fun FilterEditScreen(
                         conditionItem = conditionItem.condition,
                         availableTypes = viewModel.availableConditionTypes,
                         onTypeChange = { newType -> viewModel.updateConditionType(index, newType) },
-                        onValueChange = { newValue ->
-                            viewModel.updateConditionValue(
-                                index,
-                                newValue
-                            )
-                        },
+                        onValueChange = { newValue -> viewModel.updateConditionValue(index, newValue) },
                         onRemove = { viewModel.removeCondition(conditionItem) }
                     )
+                }
+            }
+
+            item {
+                TextButton(onClick = { viewModel.addCondition() }) {
+                    Icon(Icons.Filled.Add, contentDescription = null)
+                    Text(stringResource(R.string.btn_add_condition), Modifier.padding(start = 8.dp))
                 }
             }
         }

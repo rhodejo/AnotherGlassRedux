@@ -1,2 +1,4 @@
-<!-- For more information about voice trigger, check out: https://developers.google.com/glass/develop/gdk/starting-glassware -->
-<trigger command="HELP_ME_SIGN_IN" />
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Custom keyword; requires the Glass DEVELOPMENT permission. It is only for tapping: Glass
+     cannot recognize it by voice, and has no phrase of its own that fits. Opens the choice of connection. -->
+<trigger keyword="connect to phone" />

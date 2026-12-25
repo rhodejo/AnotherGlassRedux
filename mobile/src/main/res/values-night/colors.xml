@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#FFB3B0</color>
+    <color name="colorSurface">#141313</color>
+    <color name="colorDialog">#2B2A29</color>
+    <bool name="isLight">false</bool>
+</resources>

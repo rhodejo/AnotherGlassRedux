@@ -10,9 +10,9 @@ import android.util.Log;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.WindowManager;
-import android.widget.Toast;
 
 import com.damn.anotherglass.glass.host.R;
+import com.damn.anotherglass.glass.host.voice.StatusOverlay;
 import com.google.zxing.BinaryBitmap;
 import com.google.zxing.DecodeHintType;
 import com.google.zxing.MultiFormatReader;
@@ -146,7 +146,7 @@ public class BarcodeScannerActivity extends Activity implements SurfaceHolder.Ca
         try {
             mCamera = Camera.open();
             if (mCamera == null) {
-                Toast.makeText(this, R.string.msg_camera_unavailable, Toast.LENGTH_SHORT).show();
+                StatusOverlay.flash(this, R.string.msg_camera_unavailable);
                 finish();
                 return;
             }
@@ -155,11 +155,11 @@ public class BarcodeScannerActivity extends Activity implements SurfaceHolder.Ca
             mCamera.startPreview();
         } catch (IOException e) {
             Log.e(TAG, "Failed to start camera", e);
-            Toast.makeText(this, R.string.msg_camera_unavailable, Toast.LENGTH_SHORT).show();
+            StatusOverlay.flash(this, R.string.msg_camera_unavailable);
             finish();
         } catch (RuntimeException e) {
             Log.e(TAG, "Camera runtime error", e);
-            Toast.makeText(this, R.string.msg_camera_unavailable, Toast.LENGTH_SHORT).show();
+            StatusOverlay.flash(this, R.string.msg_camera_unavailable);
             finish();
         }
     }

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="@dimen/card_margin">
+
+    <ImageView
+        android:id="@+id/nav_icon"
+        android:layout_width="180px"
+        android:layout_height="180px"
+        android:layout_marginEnd="30px"
+        android:contentDescription="@string/nav_icon_content_description"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_navigation_large" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/nav_maneuver"
+            style="@style/Text.Title"
+            android:maxLines="2"
+            tools:text="0.2 mi" />
+
+        <TextView
+            android:id="@+id/nav_road"
+            style="@style/Text"
+            android:layout_marginTop="8px"
+            android:maxLines="3"
+            tools:text="Turn right onto Main St" />
+
+        <TextView
+            android:id="@+id/nav_eta"
+            style="@style/Text.Footnote"
+            android:layout_marginTop="16px"
+            tools:text="12 min · 3.4 mi" />
+    </LinearLayout>
+
+</LinearLayout>

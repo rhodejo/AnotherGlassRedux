@@ -25,6 +25,7 @@ android {
         targetSdk 29
     }
     testOptions {
+        unitTests.returnDefaultValues = true // android.util.Log
         targetSdk 29
     }
 }

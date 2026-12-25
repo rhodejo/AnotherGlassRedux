@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
+import com.damn.anotherglass.R
 import com.damn.xray.ui.utility.SharedFileHelper
 import kotlinx.coroutines.launch
 
@@ -50,11 +51,11 @@ suspend fun exportFiltersToFile(context: Activity) {
             "filters.json",
             "application/json",
         )
-        Toast.makeText(context, "Saved to $file", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, context.getString(R.string.msg_exported, file), Toast.LENGTH_LONG).show()
     } catch (e: Exception) {
         Toast.makeText(
             context,
-            "Failed to export filters: ${e.message}",
+            context.getString(R.string.msg_export_failed, e.message),
             Toast.LENGTH_LONG
         ).show()
     }
@@ -65,12 +66,12 @@ suspend fun importFiltersFromFile(context: Context, uri: Uri) {
         context.contentResolver.openInputStream(uri)?.use { inputStream ->
             val json = inputStream.bufferedReader().use { it.readText() }
             UserFilterRepository.importFilters(context, json)
-            Toast.makeText(context, "Filters imported successfully", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, R.string.msg_imported, Toast.LENGTH_LONG).show()
         }
     } catch (e: Exception) {
         Toast.makeText(
             context,
-            "Failed to import filters: ${e.message}",
+            context.getString(R.string.msg_import_failed, e.message),
             Toast.LENGTH_LONG
         ).show()
     }

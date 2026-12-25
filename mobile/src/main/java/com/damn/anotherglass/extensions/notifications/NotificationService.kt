@@ -26,6 +26,25 @@ class NotificationService : NotificationListenerService() {
         mSettings = Settings(this)
     }
 
+    override fun onListenerConnected() {
+        instance = this
+    }
+
+    override fun onListenerDisconnected() {
+        instance = null
+    }
+
+    private fun dismissByKey(key: String) {
+        val active = activeNotifications.orEmpty()
+        val target = active.firstOrNull { it.key == key }
+        log.i(TAG, "Dismissed on Glass: ${target?.packageName ?: "already gone"}")
+        if (target == null) return
+        val siblings = active.filter { it.groupKey == target.groupKey && it.key != key }
+        cancelNotification(key) // for a summary, the system clears its group as well
+        // like the system UI, do not leave an empty group behind
+        siblings.singleOrNull()?.takeIf { isGroupSummary(it) }?.let { cancelNotification(it.key) }
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification) =
         emit(sbn, NotificationData.Action.Posted)
 
@@ -41,13 +60,29 @@ class NotificationService : NotificationListenerService() {
             // do not convert notification yet, send as is
             EventBus.getDefault().post(NotificationEvent(sbn, posted))
 
-            val convert = convert(this, posted, sbn)
+            val convert = convert(this, posted, sbn, withPhotos = false)
             addNotification(convert)
         }
     }
 
     companion object {
         private const val TAG = "NotificationService"
+
+        @Volatile
+        private var instance: NotificationService? = null
+
+        fun isGroupSummary(sbn: StatusBarNotification) =
+            sbn.isGroup && sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
+
+        /** Whether a summary only repeats notifications that are shown on their own. */
+        fun hasGroupMembers(summary: StatusBarNotification): Boolean =
+            instance?.activeNotifications.orEmpty()
+                .any { it.groupKey == summary.groupKey && !isGroupSummary(it) }
+
+        /** Clears a notification on the phone; the system ignores it for ongoing ones. */
+        fun dismiss(key: String) {
+            instance?.dismissByKey(key)
+        }
 
         // https://stackoverflow.com/a/51724784
         fun isEnabled(context: Context): Boolean {

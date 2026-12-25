@@ -121,7 +121,7 @@ class FilterEditViewModel(
                             title = navTitle
                         )
                     } else {
-                        filterName.value = "New Filter"
+                        filterName.value = "New filter"
                     }
                 }
                 filterAction.value = FilterAction.BLOCK // Or UserFilter().action
@@ -190,7 +190,7 @@ class FilterEditViewModel(
         viewModelScope.launch {
             val filterToSave = NotificationFilter( // Assuming UserFilter is available
                 id = filterId.value ?: UUID.randomUUID().toString(),
-                name = filterName.value.ifBlank { "Untitled Filter" },
+                name = filterName.value.ifBlank { "Untitled filter" },
                 packageName = packageName.value.ifBlank { null },
                 isEnabled = isFilterEnabled.value,
                 matchAllConditions = matchAllConditions.value,
@@ -220,7 +220,7 @@ class FilterEditViewModel(
             resolvedAppName != null && subject != null -> "$resolvedAppName: $subject"
             resolvedAppName != null -> resolvedAppName
             subject != null -> subject
-            else -> "New Filter"
+            else -> "New filter"
         }
 
         return truncateToLength(rawName, maxLength = 20)

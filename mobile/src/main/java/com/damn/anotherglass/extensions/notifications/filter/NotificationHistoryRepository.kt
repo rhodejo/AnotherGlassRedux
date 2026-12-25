@@ -12,7 +12,7 @@ object NotificationHistoryRepository {
     fun addNotification(item: NotificationData) {
         if (item.action != NotificationData.Action.Posted) return
         synchronized(notificationHistory) {
-            if (notificationHistory.any { it.id == item.id }) {
+            if (notificationHistory.any { it.key == item.key }) {
                 return
             }
             if (notificationHistory.size >= MAX_HISTORY_SIZE) {

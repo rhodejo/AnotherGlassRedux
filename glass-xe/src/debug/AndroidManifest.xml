@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <!-- Debug builds only. DUMP is held by the adb shell, not by ordinary apps. -->
+        <receiver
+            android:name=".debug.NotificationProbeReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+        <receiver
+            android:name=".debug.SpeechProbeReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+        <service
+            android:name=".ScreenProbeService"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+        <!-- started from adb in tests -->
+        <service
+            android:name=".HostService"
+            android:exported="true"
+            tools:replace="android:exported" />
+    </application>
+</manifest>

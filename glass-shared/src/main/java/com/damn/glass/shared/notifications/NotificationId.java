@@ -4,18 +4,24 @@ import androidx.annotation.NonNull;
 
 import com.damn.anotherglass.shared.notifications.NotificationData;
 
-public class NotificationId {
-    public String packageName;
-    public int id;
+import java.io.Serializable;
+import java.util.Objects;
+
+public class NotificationId implements Serializable {
+    public final String packageName;
+    public final int id;
+    // apps can reuse an id with different tags, only the key tells such notifications apart
+    public final String key;
 
     public NotificationId(NotificationData data) {
         packageName = data.packageName;
         id = data.id;
+        key = data.key;
     }
 
     @Override
     public int hashCode() {
-        return packageName.hashCode() * id;
+        return Objects.hash(packageName, id, key);
     }
 
     @NonNull
@@ -24,6 +30,7 @@ public class NotificationId {
         return "NotificationId{" +
                 "packageName='" + packageName + '\'' +
                 ", id=" + id +
+                ", key='" + key + '\'' +
                 '}';
     }
 
@@ -34,6 +41,7 @@ public class NotificationId {
         //noinspection PatternVariableCanBeUsed Java 1.8 target
         NotificationId that = (NotificationId) o;
         return id == that.id &&
-                packageName.equals(that.packageName);
+                Objects.equals(packageName, that.packageName) &&
+                Objects.equals(key, that.key);
     }
 }

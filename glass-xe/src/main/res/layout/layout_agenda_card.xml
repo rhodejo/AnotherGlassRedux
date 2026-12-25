@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background"
+    android:baselineAligned="false"
+    android:orientation="horizontal"
+    android:padding="@dimen/card_margin">
+
+    <View
+        android:id="@+id/agenda_color"
+        android:layout_width="8px"
+        android:layout_height="match_parent"
+        android:layout_marginEnd="28px"
+        tools:background="#4285F4" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/agenda_day"
+            style="@style/Text.Footnote"
+            tools:text="Tomorrow" />
+
+        <TextView
+            android:id="@+id/agenda_time"
+            style="@style/Text"
+            android:layout_marginTop="6px"
+            android:singleLine="true"
+            tools:text="9:00 AM – 10:00 AM" />
+
+        <TextView
+            android:id="@+id/agenda_title"
+            style="@style/Text.Title"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:maxLines="2"
+            tools:text="Dentist" />
+
+        <TextView
+            android:id="@+id/agenda_location"
+            style="@style/Text.Footnote"
+            tools:text="1 Main St" />
+    </LinearLayout>
+</LinearLayout>

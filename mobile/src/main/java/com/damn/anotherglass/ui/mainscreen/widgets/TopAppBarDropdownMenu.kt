@@ -14,6 +14,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.damn.anotherglass.R
 
 
 data class DropDownMenuItem(val text: String, val onClick: () -> Unit)
@@ -32,7 +34,7 @@ fun TopAppBarDropdownMenu(
         }) {
             Icon(
                 Icons.Filled.MoreVert,
-                contentDescription = "More Menu"
+                contentDescription = stringResource(R.string.menu_more)
             )
         }
     }

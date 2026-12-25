@@ -10,21 +10,39 @@ import android.content.SharedPreferences
 import android.os.Binder
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import com.damn.xray.core.Logger
 import com.damn.anotherglass.R
 import com.damn.anotherglass.extensions.GPSExtension
 import com.damn.anotherglass.extensions.media.MediaExtension
+import com.damn.anotherglass.extensions.assistant.AssistantSession
+import com.damn.anotherglass.extensions.assistant.SoundMonitor
+import com.damn.anotherglass.extensions.calendar.CalendarExtension
+import com.damn.anotherglass.extensions.navigation.NavigationExtension
 import com.damn.anotherglass.extensions.notifications.NotificationExtension
+import com.damn.anotherglass.extensions.notifications.NotificationService
+import com.damn.anotherglass.extensions.voice.SpeechExtension
+import com.damn.anotherglass.extensions.voice.VoiceCommandParser
 import com.damn.anotherglass.logging.ALog
 import com.damn.anotherglass.shared.device.BatteryStatusData
 import com.damn.anotherglass.shared.device.DeviceAPI
 import com.damn.anotherglass.shared.media.MediaAPI
 import com.damn.anotherglass.shared.media.MediaCommandData
 import com.damn.anotherglass.shared.media.MediaStateData
+import com.damn.anotherglass.shared.calendar.AgendaRequestData
+import com.damn.anotherglass.shared.calendar.CalendarAPI
+import com.damn.anotherglass.shared.voice.AssistantSessionData
+import com.damn.anotherglass.shared.voice.VoiceAPI
+import com.damn.anotherglass.shared.voice.VoiceAudioData
+import com.damn.anotherglass.shared.voice.VoiceCommandData
+import com.damn.anotherglass.shared.notifications.NotificationData
+import com.damn.anotherglass.shared.notifications.NotificationDismissData
+import com.damn.anotherglass.shared.notifications.NotificationsAPI
 import com.damn.anotherglass.shared.rpc.IRPCHost
 import com.damn.anotherglass.shared.rpc.RPCMessage
 import com.damn.anotherglass.shared.rpc.RPCMessageListener
@@ -49,6 +67,11 @@ class GlassService
     private lateinit var mHost: IRPCHost
     private lateinit var mNM: NotificationManager
     private lateinit var mSettings: Settings
+    private val mWakeLock: PowerManager.WakeLock by lazy {
+        (getSystemService(POWER_SERVICE) as PowerManager)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "AnotherGlass:command")
+            .apply { setReferenceCounted(false) }
+    }
 
     private val log = ALog(Logger.get(TAG))
 
@@ -56,7 +79,12 @@ class GlassService
     // todo: generalize
     private lateinit var mGPS: GPSExtension
     private lateinit var mNotifications: NotificationExtension
+    private lateinit var mNavigation: NavigationExtension
     private lateinit var mMedia: MediaExtension
+    private lateinit var mSpeech: SpeechExtension
+    private lateinit var mAssistant: AssistantSession
+    private lateinit var mSound: SoundMonitor
+    private lateinit var mCalendar: CalendarExtension
 
     // connected device info
     private val mDeviceName = MutableStateFlow("")
@@ -99,9 +127,13 @@ class GlassService
                 mBatteryStatus.value = null
                 mConnectedDevice.value = mConnectedDeviceData
                 if (mSettings.isGPSEnabled) mGPS.start()
-                if (mSettings.isNotificationsEnabled) mNotifications.start()
+                if (mSettings.isNotificationsEnabled) {
+                    mNotifications.start()
+                    mNavigation.start()
+                }
                 mMediaState.value = null
                 mMedia.start()
+                mSound.start(device.takeIf { mSettings.hostMode == Settings.HostMode.Bluetooth })
             }
 
             override fun onDataReceived(data: RPCMessage) {
@@ -120,6 +152,26 @@ class GlassService
                             mMedia.onCommand(payload)
                         }
                     }
+
+                    NotificationsAPI.ID -> {
+                        val payload = data.payload
+                        if (payload is NotificationDismissData) {
+                            NotificationService.dismiss(payload.key)
+                        }
+                    }
+
+                    CalendarAPI.ID -> if (data.payload is AgendaRequestData) sendAgenda(false)
+
+                    VoiceAPI.ID -> {
+                        val payload = data.payload
+                        if (payload is VoiceAudioData) {
+                            mSpeech.onAudio(payload)
+                        } else if (payload is VoiceCommandData) {
+                            VoiceCommandParser.handle(this@GlassService, payload.phrase)
+                        } else if (payload is AssistantSessionData) {
+                            mAssistant.start()
+                        }
+                    }
                 }
             }
 
@@ -129,6 +181,10 @@ class GlassService
                 Toast.makeText(this@GlassService, R.string.service_disconnected, Toast.LENGTH_SHORT).show()
                 mGPS.stop()
                 mNotifications.stop()
+                mNavigation.stop()
+                mSpeech.stop()
+                mAssistant.stop()
+                mSound.stop()
                 mMedia.stop()
                 mMediaState.value = null
                 mConnectedDevice.value = null
@@ -150,6 +206,11 @@ class GlassService
 
         mSettings = Settings(this)
         mNotifications = NotificationExtension(this)
+        mNavigation = NavigationExtension(this) { mGPS.setNavigating(it) }
+        mSpeech = SpeechExtension(this)
+        mAssistant = AssistantSession(this, lifecycleScope)
+        mSound = SoundMonitor(this)
+        mCalendar = CalendarExtension(this, lifecycleScope)
         mGPS = GPSExtension(this)
         mMedia = MediaExtension(this) { mediaState ->
             mMediaState.value = mediaState
@@ -158,7 +219,8 @@ class GlassService
         val useWifi = Settings.HostMode.WiFi == mSettings.hostMode
         mHost = if (useWifi) WiFiHost(rpcMessageListener) else BluetoothHost(rpcMessageListener)
 
-        mSettings.registerListener(this, this.lifecycle)
+        // not bound to the lifecycle: a service never gets to the "resumed" state
+        mSettings.registerListener(this)
 
         mHost.start(this)
     }
@@ -179,12 +241,18 @@ class GlassService
     }
 
     override fun onDestroy() {
+        mSettings.unregisterListener(this)
         mGPS.stop()
         mNotifications.stop()
+        mNavigation.stop()
+        mSpeech.stop()
+        mAssistant.stop()
+        mSound.stop()
         mMedia.stop()
         mMediaState.value = null
         mHost.stop()
         mConnectedDevice.value = null
+        if (mWakeLock.isHeld) mWakeLock.release()
         super.onDestroy()
     }
 
@@ -194,6 +262,31 @@ class GlassService
 
     fun sendMediaCommand(command: MediaCommandData) {
         mMedia.onCommand(command)
+    }
+
+    /** What is planned for the next days, [open] brings it up on Glass. */
+    fun sendAgenda(open: Boolean) = mCalendar.send(open)
+
+    /** Lets a voice command finish while the phone is locked, it could fall asleep otherwise. */
+    fun keepAwake() = mWakeLock.acquire(KEEP_AWAKE_MS)
+
+    suspend fun playYouTubeMusic(videoIds: List<String>, openApp: Boolean): MediaExtension.PlayResult =
+        mMedia.playYouTubeMusic(videoIds, openApp)
+
+    suspend fun resumeMusic(openApp: Boolean): MediaExtension.PlayResult = mMedia.resumeMusic(openApp)
+
+    /** Shows a short message on Glass, for failures the wearer would otherwise never see. */
+    fun showOnGlass(title: String, text: String) {
+        send(RPCMessage(NotificationsAPI.ID, NotificationData().apply {
+            action = NotificationData.Action.Posted
+            id = MESSAGE_NOTIFICATION_ID
+            packageName = this@GlassService.packageName
+            appName = getString(R.string.app_name)
+            postedTime = System.currentTimeMillis()
+            deliveryMode = NotificationData.DeliveryMode.Sound
+            this.title = title
+            this.text = text
+        }))
     }
 
     val connectedDevice: StateFlow<ConnectedDevice?>
@@ -211,11 +304,10 @@ class GlassService
     }
 
     private fun buildNotification(): Notification {
-        // no icon in notification to make it occupy less space
         val builder: NotificationCompat.Builder = NotificationCompat.Builder(this, sCHANNEL_DEFAULT)
             .setOngoing(true)
-            .setContentTitle(getString(R.string.app_name))
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_stat_glass_24)
+            .setColor(ContextCompat.getColor(this, R.color.ic_launcher_background))
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -226,14 +318,16 @@ class GlassService
         if (null != device) {
             val deviceName = mDeviceName.value
             val batteryStatus = mBatteryStatus.value
-            var contentText = getString(R.string.service_connected_to_s, deviceName)
-            if (null != batteryStatus) {
-                val chargingIcon = if (batteryStatus.isCharging) "⚡" else ""
-                contentText += " ($chargingIcon${batteryStatus.level}%)"
-            }
-            builder.setContentText(contentText)
+            builder.setContentTitle(getString(R.string.connection_connected))
+            builder.setContentText(
+                if (null == batteryStatus) deviceName
+                else getString(
+                    if (batteryStatus.isCharging) R.string.device_charging else R.string.device_battery,
+                    deviceName, batteryStatus.level
+                )
+            )
         } else {
-            builder.setContentText(getString(R.string.service_waiting_for_connection))
+            builder.setContentTitle(getString(R.string.service_waiting_for_connection))
         }
 
         val intent = Intent(this, MainActivity::class.java)
@@ -264,21 +358,28 @@ class GlassService
     }
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
+        if (mConnectedDevice.value == null) return // they start with the connection
         if (Settings.GPS_ENABLED == key) {
             if (mSettings.isGPSEnabled)
-                mGPS.start() // todo: check if any device is connected
+                mGPS.start()
             else
                 mGPS.stop()
         } else if (Settings.NOTIFICATIONS_ENABLED == key) {
-            if (mSettings.isNotificationsEnabled)
-                mNotifications.start() // todo: check if any device is connected
-            else
+            if (mSettings.isNotificationsEnabled) {
+                mNotifications.start()
+                mNavigation.start()
+            } else {
                 mNotifications.stop()
+                mNavigation.stop()
+            }
         }
     }
 
     companion object {
         private const val NOTIFICATION_ID = 10101
+        private const val MESSAGE_NOTIFICATION_ID = 10102
+
+        private const val KEEP_AWAKE_MS = 30_000L
 
         const val sCHANNEL_DEFAULT: String = "CHANNEL_DEFAULT"
 
@@ -292,10 +393,8 @@ class GlassService
         fun createChannels(context: Context) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
             val nm = context.getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-            val existing = nm.getNotificationChannel(sCHANNEL_DEFAULT)
-            if (existing != null && (existing.importance > NotificationManager.IMPORTANCE_LOW || existing.shouldVibrate())) {
-                nm.deleteNotificationChannel(sCHANNEL_DEFAULT)
-            }
+            // Never delete the old one: Android refuses to while the service runs, and brings back
+            // its settings anyway.
             val defaultChannel = NotificationChannel(
                 sCHANNEL_DEFAULT,
                 context.getString(R.string.notification_channel_state),
@@ -304,7 +403,6 @@ class GlassService
                 setShowBadge(false)
                 lockscreenVisibility = Notification.VISIBILITY_PRIVATE
                 enableVibration(false)
-                vibrationPattern = longArrayOf(0)
                 setSound(null, null)
             }
             nm.createNotificationChannel(defaultChannel)

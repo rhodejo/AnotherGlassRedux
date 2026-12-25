@@ -78,9 +78,8 @@ class FilterListViewModel(
 
         val conditionCount = filter.conditions.size
         if (conditionCount > 0) {
-            val matchType = if (filter.matchAllConditions) "All" else "Any"
-            val plural = if (conditionCount == 1) "condition" else "conditions"
-            parts.add("$conditionCount $plural ($matchType)")
+            val matchType = if (filter.matchAllConditions) "match all" else "match any"
+            parts.add(if (conditionCount == 1) "1 condition" else "$conditionCount conditions, $matchType")
         } else if (null == appDetails) {
             parts.add("No conditions")
         }

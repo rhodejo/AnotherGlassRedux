@@ -6,28 +6,34 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.Icon
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.service.notification.StatusBarNotification
 import androidx.core.graphics.createBitmap
 import com.damn.xray.core.Logger
 import com.damn.anotherglass.logging.ALog
+import com.damn.anotherglass.shared.BinaryData
 import com.damn.anotherglass.shared.notifications.NotificationData
 import com.damn.anotherglass.utility.toPngBinaryData
 
 object Converter {
     private const val TAG = "IconConverter"
+    private const val MAX_MESSAGE_PHOTOS = 3
     private val log = ALog(Logger.get(TAG))
 
     fun convert(
         context: Context,
         action: NotificationData.Action,
-        sbn: StatusBarNotification
+        sbn: StatusBarNotification,
+        withPhotos: Boolean = true // reads files of other apps, do not use on the main thread
     ): NotificationData {
         val data = NotificationData()
         data.action = action
 
         // parse basic data
+        data.key = sbn.key
         data.id = sbn.id
         data.packageName = sbn.packageName
         data.postedTime = sbn.postTime
@@ -46,7 +52,7 @@ object Converter {
         val notification = sbn.notification
         val extras = notification.extras
 
-        data.title = extras.getString(Notification.EXTRA_TITLE)
+        data.title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
         data.text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
 
         // handle BigText
@@ -102,6 +108,7 @@ object Converter {
                         data.messages.add(msg)
                     }
                 }
+                if (withPhotos) extractMessagePhotos(context, data, messages)
             }
         }
 
@@ -111,33 +118,47 @@ object Converter {
 
         try {
             extractIcon(context, data, notification)
-            extractImage(context, data, notification)
+            if (withPhotos) extractImage(context, data, notification)
         } catch (e: Exception) {
             log.e(TAG, "Failed to extract icon or image from notification", e)
         }
         return data
     }
 
+    /** Messengers (Signal, Google Messages...) attach photos to individual messages. */
+    private fun extractMessagePhotos(
+        context: Context,
+        data: NotificationData,
+        messages: Array<out android.os.Parcelable>
+    ) {
+        messages.filterIsInstance<Bundle>().zip(data.messages)
+            .filter { (bundle, _) -> bundle.getString("type")?.startsWith("image/") == true }
+            .takeLast(MAX_MESSAGE_PHOTOS)
+            .forEach { (bundle, message) ->
+                @Suppress("DEPRECATION")
+                val uri = bundle.getParcelable<Uri>("uri") ?: return@forEach
+                message.image = loadPhoto(context, uri)
+            }
+    }
+
     private fun extractImage(context: Context, data: NotificationData, notification: Notification) {
         val extras = notification.extras
-        // Try BigPicture as Bitmap
         @Suppress("DEPRECATION")
-        val pictureBitmap = (extras.getParcelable(Notification.EXTRA_PICTURE) as? Bitmap)
-            ?: (extras.getParcelable("android.pictureIcon") as? Bitmap)
-        if (pictureBitmap != null && !pictureBitmap.isRecycled) {
-            data.image = pictureBitmap.toPngBinaryData()
-            return
+        val picture: Any? = extras.get(Notification.EXTRA_PICTURE)
+            ?: extras.get("android.pictureIcon") // Notification.EXTRA_PICTURE_ICON, API 31
+        data.image = when (picture) {
+            is Bitmap -> PhotoLoader.fromBitmap(picture)
+            is Icon -> PhotoLoader.fromIcon(context, picture)
+            else -> extras.getString(Notification.EXTRA_BACKGROUND_IMAGE_URI)
+                ?.let { loadPhoto(context, Uri.parse(it)) }
         }
+    }
 
-        // Try BigPicture as Icon (Android 9+)
-        @Suppress("DEPRECATION")
-        val pictureIcon = (extras.getParcelable(Notification.EXTRA_PICTURE) as? android.graphics.drawable.Icon)
-            ?: (extras.getParcelable("android.pictureIcon") as? android.graphics.drawable.Icon)
-        if (pictureIcon != null) {
-            loadIconToBitmap(pictureIcon, context, data.packageName)?.let {
-                data.image = it.toPngBinaryData()
-            }
-        }
+    private fun loadPhoto(context: Context, uri: Uri): BinaryData? = try {
+        PhotoLoader.fromUri(context, uri)
+    } catch (e: Exception) { // not readable, gone, or not a supported format
+        log.w(TAG, "Failed to load a photo from ${uri.authority}: $e")
+        null
     }
 
     private fun extractIcon(

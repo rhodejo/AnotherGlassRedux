@@ -3,16 +3,17 @@ package com.damn.anotherglass.glass.host;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.media.AudioManager;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Patterns;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
-import android.widget.Toast;
 
 import com.damn.anotherglass.glass.host.barcode.BarcodeScannerActivity;
-import com.damn.glass.shared.rpc.ConnectionUtils;
+import com.damn.anotherglass.glass.host.voice.StatusOverlay;
+import com.google.android.glass.media.Sounds;
 import com.google.android.glass.widget.CardBuilder;
 import com.google.android.glass.widget.CardScrollAdapter;
 import com.google.android.glass.widget.CardScrollView;
@@ -68,11 +69,9 @@ public class StartActivity extends Activity {
             public View getView(int position, View convertView, ViewGroup parent) {
                 ConnectionOption option = mOptions.get(position);
                 CardBuilder builder = new CardBuilder(StartActivity.this, CardBuilder.Layout.MENU)
+                        .setIcon(option.icon)
                         .setText(option.titleText != null ? option.titleText : getString(option.titleRes));
-                if (option.connectionType.equals(HostService.CONNECTION_TYPE_WIFI)) {
-                    String gatewayIp = ConnectionUtils.getHostIPAddress(StartActivity.this);
-                    builder.setFootnote(gatewayIp != null ? gatewayIp : getString(R.string.subtitle_connection_wifi));
-                } else if (option.footnoteRes != null) {
+                if (option.footnoteRes != null) {
                     builder.setFootnote(option.footnoteRes);
                 }
                 return builder.getView(convertView, parent);
@@ -81,6 +80,8 @@ public class StartActivity extends Activity {
 
         mCardScroller.setOnItemClickListener((parent, view, position, id) -> {
             ConnectionOption option = mOptions.get(position);
+            AudioManager audio = (AudioManager) getSystemService(AUDIO_SERVICE);
+            if (audio != null) audio.playSoundEffect(Sounds.TAP);
             if (CONNECTION_ACTION_SCAN_BARCODE.equals(option.connectionType)) {
                 startActivityForResult(new Intent(this, BarcodeScannerActivity.class), REQUEST_SCAN_BARCODE);
                 return;
@@ -106,13 +107,13 @@ public class StartActivity extends Activity {
 
         String scanResult = data.getStringExtra(BarcodeScannerActivity.EXTRA_SCAN_RESULT);
         if (TextUtils.isEmpty(scanResult)) {
-            Toast.makeText(this, R.string.msg_invalid_barcode, Toast.LENGTH_SHORT).show();
+            StatusOverlay.flash(this, R.string.msg_invalid_barcode);
             return;
         }
 
         String ip = scanResult.split("\\|", 2)[0].trim();
         if (!Patterns.IP_ADDRESS.matcher(ip).matches()) {
-            Toast.makeText(this, R.string.msg_invalid_barcode, Toast.LENGTH_SHORT).show();
+            StatusOverlay.flash(this, R.string.msg_invalid_barcode);
             return;
         }
 
@@ -144,11 +145,13 @@ public class StartActivity extends Activity {
         List<ConnectionOption> options = new ArrayList<>();
 
         options.add(new ConnectionOption(
+                R.drawable.ic_bluetooth_large,
                 R.string.title_connection_bluetooth,
-                null,
+                R.string.subtitle_connection_bluetooth,
                 HostService.CONNECTION_TYPE_BLUETOOTH
         ));
         options.add(new ConnectionOption(
+                R.drawable.ic_wifi_large,
                 R.string.title_connection_wifi,
                 R.string.subtitle_connection_wifi,
                 HostService.CONNECTION_TYPE_WIFI
@@ -158,6 +161,7 @@ public class StartActivity extends Activity {
         String lastScannedIp = prefs.getString(PREF_LAST_SCANNED_IP, null);
         if (!TextUtils.isEmpty(lastScannedIp) && Patterns.IP_ADDRESS.matcher(lastScannedIp).matches()) {
             options.add(new ConnectionOption(
+                    R.drawable.ic_qr_code_large,
                     lastScannedIp,
                     R.string.subtitle_connection_last_scanned,
                     HostService.CONNECTION_TYPE_WIFI,
@@ -166,6 +170,7 @@ public class StartActivity extends Activity {
         }
 
         options.add(new ConnectionOption(
+                R.drawable.ic_qr_code_large,
                 R.string.title_connection_barcode,
                 R.string.subtitle_connection_barcode,
                 CONNECTION_ACTION_SCAN_BARCODE
@@ -174,21 +179,23 @@ public class StartActivity extends Activity {
     }
 
     private static class ConnectionOption {
+        final int icon;
         final String titleText;
         final int titleRes;
         final Integer footnoteRes;
         final String connectionType;
         final String hostIp;
 
-        ConnectionOption(int titleRes, Integer footnoteRes, String connectionType) {
-            this(null, titleRes, footnoteRes, connectionType, null);
+        ConnectionOption(int icon, int titleRes, Integer footnoteRes, String connectionType) {
+            this(icon, null, titleRes, footnoteRes, connectionType, null);
         }
 
-        ConnectionOption(String titleText, Integer footnoteRes, String connectionType, String hostIp) {
-            this(titleText, 0, footnoteRes, connectionType, hostIp);
+        ConnectionOption(int icon, String titleText, Integer footnoteRes, String connectionType, String hostIp) {
+            this(icon, titleText, 0, footnoteRes, connectionType, hostIp);
         }
 
-        private ConnectionOption(String titleText, int titleRes, Integer footnoteRes, String connectionType, String hostIp) {
+        private ConnectionOption(int icon, String titleText, int titleRes, Integer footnoteRes, String connectionType, String hostIp) {
+            this.icon = icon;
             this.titleText = titleText;
             this.titleRes = titleRes;
             this.footnoteRes = footnoteRes;

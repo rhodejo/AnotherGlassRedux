@@ -5,13 +5,15 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import androidx.annotation.NonNull;
+import androidx.annotation.StringRes;
+import android.text.TextUtils;
 import android.util.Log;
-import android.view.View;
-import android.widget.Toast;
+import android.view.WindowManager;
 
+import com.damn.anotherglass.glass.host.MessageView;
 import com.damn.anotherglass.glass.host.R;
+import com.damn.anotherglass.glass.host.voice.StatusOverlay;
 import com.damn.anotherglass.shared.wifi.WiFiConfiguration;
-import com.google.android.glass.widget.CardBuilder;
 
 public class WiFiActivity extends Activity {
 
@@ -35,47 +37,42 @@ public class WiFiActivity extends Activity {
         super.onCreate(bundle);
         String ssid = getIntent().getStringExtra(ARG_WIFI_SSID);
         String pass = getIntent().getStringExtra(ARG_WIFI_PASS);
-        mConnector = new WiFiConnector(this) {
-            @Override
-            protected void onConnected() {
-                super.onConnected();
-                Log.d(TAG, "WiFi connected");
-                Toast.makeText(WiFiActivity.this, getString(R.string.msg_connected_to_s, ssid), Toast.LENGTH_LONG).show();
-                finish();
-            }
-
-            @Override
-            protected void onFailed() {
-                super.onFailed();
-                Toast.makeText(WiFiActivity.this, R.string.msg_failed_to_connect, Toast.LENGTH_LONG).show();
-                Log.e(TAG, "Failed to connect to WiFi");
-                finish();
-            }
-        };
-        if (!mConnector.startConnecting(ssid, pass)) {
-            Log.e(TAG, "Failed to initiate connection to WiFi");
-            Toast.makeText(WiFiActivity.this, R.string.msg_failed_to_connect, Toast.LENGTH_LONG).show();
+        if (TextUtils.isEmpty(ssid)) {
             finish();
             return;
         }
 
-        if (mConnector.isConnected()) {
-            Log.d(TAG, "WiFi connected");
-            Toast.makeText(this, getString(R.string.msg_connected_to_s, ssid), Toast.LENGTH_LONG).show();
-            finish();
-            return;
-        }
+        // turning the screen off would stop the attempt
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        setContentView(new MessageView(
+                this, getString(R.string.msg_wifi_connecting, ssid), R.drawable.ic_wifi_large).getView());
 
-        View view = new CardBuilder(this, CardBuilder.Layout.TEXT)
-                .setText(getString(R.string.msg_connecting_to_s, ssid))
-                .getView();
-        setContentView(view);
+        mConnector = new WiFiConnector(this, new WiFiConnector.Listener() {
+            @Override
+            public void onConnected() {
+                close(R.string.msg_wifi_connected, ssid);
+            }
+
+            @Override
+            public void onFailed(int message) {
+                close(message, ssid);
+            }
+        });
+        mConnector.start(ssid, pass);
+    }
+
+    private void close(@StringRes int message, String ssid) {
+        Log.i(TAG, "Result: " + getResources().getResourceEntryName(message));
+        StatusOverlay.flash(this, getString(message, ssid));
+        finish();
     }
 
     @Override
     protected void onStop() {
         super.onStop();
-        mConnector.stop();
+        if (null != mConnector)
+            mConnector.stop();
+        finish();
     }
 
 }

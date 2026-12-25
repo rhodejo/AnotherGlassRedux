@@ -1,17 +1,12 @@
 package com.damn.anotherglass.glass.host.media
 
 import android.app.Activity
-import android.graphics.BitmapFactory
 import android.media.AudioManager
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.AdapterView
-import android.widget.ImageView
-import android.widget.TextView
 import com.damn.anotherglass.glass.host.R
-import com.damn.anotherglass.shared.BinaryData
 import com.damn.anotherglass.shared.media.MediaCommandData
 import com.damn.anotherglass.shared.media.MediaStateData
 import com.damn.glass.shared.media.MediaController
@@ -60,25 +55,12 @@ class MediaPlaybackActivity : Activity() {
             }
 
             override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
-                val current = mediaState
+                val current = mediaState ?: MediaStateData()
                 return when (position) {
-                    POSITION_PREV -> CardBuilder(this@MediaPlaybackActivity, CardBuilder.Layout.CAPTION)
-                        .setText(getString(R.string.media_prev_title))
-                        .setFootnote(getString(R.string.media_prev_hint))
-                        .getView(convertView, parent)
-
-                    POSITION_CENTER -> {
-                        buildCenterCardView(current, convertView, parent)
-                    }
-
-                    POSITION_NEXT -> CardBuilder(this@MediaPlaybackActivity, CardBuilder.Layout.CAPTION)
-                        .setText(getString(R.string.media_next_title))
-                        .setFootnote(getString(R.string.media_next_hint))
-                        .getView(convertView, parent)
-
-                    else -> CardBuilder(this@MediaPlaybackActivity, CardBuilder.Layout.CAPTION)
-                        .setText(getString(R.string.media_no_playback))
-                        .getView(convertView, parent)
+                    POSITION_PREV -> skipCard(R.string.media_previous, R.drawable.ic_previous_large)
+                    POSITION_NEXT -> skipCard(R.string.media_next, R.drawable.ic_next_large)
+                    else -> MediaCardViews.build(this@MediaPlaybackActivity, current, true)
+                        .apply(this@MediaPlaybackActivity, parent)
                 }
             }
         }
@@ -133,52 +115,8 @@ class MediaPlaybackActivity : Activity() {
         MediaController.instance.sendCommand(MediaCommandData(command))
     }
 
-    private fun buildCenterCardView(
-        state: MediaStateData?,
-        convertView: View?,
-        parent: ViewGroup?,
-    ): View {
-        val view = convertView ?: LayoutInflater.from(this)
-            .inflate(R.layout.layout_media_card, parent, false)
-
-        val source = state?.sourceApp ?: state?.sourcePackage
-        val title = state?.title ?: getString(R.string.media_no_playback)
-        val artist = state?.artist
-        val subheading = if (!artist.isNullOrBlank()) artist else source
-
-        view.findViewById<TextView>(R.id.media_app).text = source ?: ""
-        view.findViewById<TextView>(R.id.media_title).text = title
-        view.findViewById<TextView>(R.id.media_artist).text = subheading ?: ""
-        view.findViewById<TextView>(R.id.media_state).text = getPlaybackLabel(state)
-        view.findViewById<TextView>(R.id.media_footer).text = getString(R.string.media_center_hint)
-
-        bindArtwork(view.findViewById(R.id.media_artwork), state?.artwork)
-        return view
-    }
-
-    private fun bindArtwork(imageView: ImageView, artwork: BinaryData?) {
-        val bytes = artwork?.bytes
-        if (bytes == null || bytes.isEmpty()) {
-            imageView.setImageResource(R.drawable.ic_music_50)
-            return
-        }
-        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-        if (bitmap != null) {
-            imageView.setImageBitmap(bitmap)
-        } else {
-            imageView.setImageResource(R.drawable.ic_music_50)
-        }
-    }
-
-    private fun getPlaybackLabel(state: MediaStateData?): String {
-        return when (state?.playbackState) {
-            MediaStateData.PlaybackStateValue.Playing -> getString(R.string.media_state_playing)
-            MediaStateData.PlaybackStateValue.Paused -> getString(R.string.media_state_paused)
-            MediaStateData.PlaybackStateValue.Buffering -> getString(R.string.media_state_buffering)
-            MediaStateData.PlaybackStateValue.Stopped -> getString(R.string.media_state_stopped)
-            else -> getString(R.string.media_state_none)
-        }
-    }
+    private fun skipCard(text: Int, icon: Int): View =
+        CardBuilder(this, CardBuilder.Layout.MENU).setText(text).setIcon(icon).view
 
     private fun hasMedia(state: MediaStateData?): Boolean {
         return state != null && state.playbackState != MediaStateData.PlaybackStateValue.None

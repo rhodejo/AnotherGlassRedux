@@ -1,42 +1,40 @@
 package com.damn.anotherglass.ui.mainscreen
 
-import android.app.Activity
 import android.content.Intent
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MultiChoiceSegmentedButtonRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarColors
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
 import androidx.navigation.NavHostController
 import com.damn.anotherglass.R
 import com.damn.anotherglass.core.ConnectedDevice
@@ -47,14 +45,18 @@ import com.damn.anotherglass.shared.device.BatteryStatusData
 import com.damn.anotherglass.shared.media.MediaCommandData
 import com.damn.anotherglass.shared.media.MediaStateData
 import com.damn.anotherglass.shared.rpc.RPCMessage
+import com.damn.anotherglass.shared.wifi.WiFiAPI
 import com.damn.anotherglass.ui.AppRoute
-import com.damn.anotherglass.ui.MainActivity
+import com.damn.anotherglass.ui.mainscreen.widgets.ActionRow
 import com.damn.anotherglass.ui.mainscreen.widgets.DropDownMenuItem
+import com.damn.anotherglass.ui.mainscreen.widgets.SettingsGroup
 import com.damn.anotherglass.ui.mainscreen.widgets.SwitchRow
 import com.damn.anotherglass.ui.mainscreen.widgets.TopAppBarDropdownMenu
 import com.damn.anotherglass.ui.theme.AnotherGlassTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+
+private enum class Dialog { YouTubeKey, GlassWiFi, QrCode }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,252 +67,169 @@ fun MainScreen(
 ) {
     val context = LocalContext.current
     val isServiceRunning by settings.isServiceRunning.observeAsState(false)
-    val hostMode by settings.hostMode.observeAsState()
+    val hostMode by settings.hostMode.observeAsState(Settings.HostMode.Bluetooth)
+    val connectedDevice = serviceController?.connectedDevice?.collectAsState()?.value
+    val mediaState = serviceController?.mediaState?.collectAsState()?.value
 
-    // Use function to make sure it won't build if enum is updated
-    @DrawableRes
-    fun resolveIcon(mode: Settings.HostMode) = when (mode) {
-        Settings.HostMode.WiFi -> R.drawable.ic_wifi_24
-        Settings.HostMode.Bluetooth -> R.drawable.ic_bluetooth_24
+    var dialog by rememberSaveable { mutableStateOf<Dialog?>(null) }
+    when (dialog) {
+        Dialog.YouTubeKey -> YouTubeKeyDialog(onClose = { dialog = null })
+        Dialog.GlassWiFi -> GlassWiFiDialog(
+            onConnect = { serviceController?.send(RPCMessage(WiFiAPI.ID, it)) },
+            onClose = { dialog = null })
+        Dialog.QrCode -> QrCodeDialog(onClose = { dialog = null })
+        null -> Unit
     }
 
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("AnotherGlass") },
-                colors = TopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    scrolledContainerColor = MaterialTheme.colorScheme.primary,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
+                title = { Text(stringResource(R.string.app_name)) },
+                scrollBehavior = scrollBehavior,
                 actions = {
                     TopAppBarDropdownMenu(
                         listOf(
-                            DropDownMenuItem("X-Ray") {
-                                context.startActivity(Intent(context, LogActivity::class.java))
+                            DropDownMenuItem(stringResource(R.string.menu_test_notification)) {
+                                DbgNotifications.postNotification(context)
                             },
-                            DropDownMenuItem("Notification filters") {
-                                navController?.navigate(AppRoute.FilterList.route)
+                            DropDownMenuItem(stringResource(R.string.menu_logs)) {
+                                context.startActivity(Intent(context, LogActivity::class.java))
                             }
-                        ))
+                        )
+                    )
                 }
             )
         }
     ) { innerPadding ->
         Column(
             modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(innerPadding)
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween, // Distribute space between items
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(stringResource(id = R.string.lbl_connection_type))
-                MultiChoiceSegmentedButtonRow {
-                    Settings.HostMode.entries.forEachIndexed { index, option ->
-                        SegmentedButton(
-                            enabled = !isServiceRunning,
-                            shape = SegmentedButtonDefaults.itemShape(
-                                index = index,
-                                count = Settings.HostMode.entries.size
-                            ),
-                            checked = hostMode == option,
-                            onCheckedChange = { settings.setHostMode(option) },
-                            label = { Text("") },
-                            icon = {
-                                Icon(
-                                    painter = painterResource(id = resolveIcon(option)),
-                                    contentDescription = option.name
-                                )
-                            })
-                    }
-                }
-            }
-
-            // Service Toggle
-            SwitchRow(
-                label = stringResource(id = R.string.lbl_enable_service),
-                checked = isServiceRunning,
-                onCheckedChange = { settings.setServiceRunning(it) })
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-            if (isServiceRunning) {
-                Column(
-                    modifier = Modifier
-                        .verticalScroll(rememberScrollState())
-                        .weight(weight = 1f, fill = false),
-                ) {
-                    OptionToggles(settings, serviceController)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun OptionToggles(
-    settings: SettingsController,
-    serviceController: IServiceController?,
-) {
-    val context = LocalContext.current
-
-    val isGPSEnabled by settings.isGPSEnabled.observeAsState(false)
-    val isNotificationsEnabled by settings.notificationsEnabled.observeAsState(false)
-
-    val removeNotificationEnabled =
-        remember { mutableStateOf(DbgNotifications.notificationId > 0) }
-
-    // GPS Toggle
-    SwitchRow(
-        label = stringResource(id = R.string.lbl_enable_gps),
-        checked = isGPSEnabled,
-        onCheckedChange = { settings.setGPSEnabled(it) })
-
-    // Notifications Toggle
-    SwitchRow(
-        label = stringResource(id = R.string.lbl_enable_notifications),
-        checked = isNotificationsEnabled,
-        onCheckedChange = { settings.setNotificationsEnabled(it) })
-
-    if (settings.hostMode.value == Settings.HostMode.WiFi) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                stringResource(id = R.string.lbl_show_ip_address),
-                modifier = Modifier.weight(1f)
+            ConnectionCard(
+                isRunning = isServiceRunning,
+                device = connectedDevice,
+                hostMode = hostMode,
+                onRunningChange = settings::setServiceRunning,
+                onHostModeChange = settings::setHostMode
             )
-            Button(
-                onClick = { showIPAddressDialog((context as Activity)) }
-            ) {
-                Text(stringResource(id = R.string.btn_show_ip_address))
-            }
-        }
-    }
 
-    // WiFi Connect Button
-    Button(
-        onClick = {
-            serviceController?.let {
-                connectWiFi(
-                    (context as MainActivity),
-                    it // Pass IServiceController
+            if (mediaState != null && mediaState.playbackState != MediaStateData.PlaybackStateValue.None)
+                MediaStatusCard(mediaState, serviceController)
+
+            SettingsGroup(stringResource(R.string.group_show_on_glass)) {
+                val isNotificationsEnabled by settings.notificationsEnabled.observeAsState(false)
+                SwitchRow(
+                    icon = Icons.Outlined.Notifications,
+                    label = stringResource(R.string.lbl_enable_notifications),
+                    summary = stringResource(R.string.summary_notifications),
+                    checked = isNotificationsEnabled,
+                    onCheckedChange = settings::setNotificationsEnabled
+                )
+                ActionRow(
+                    icon = Icons.Outlined.Tune,
+                    label = stringResource(R.string.title_notification_filters),
+                    summary = stringResource(R.string.summary_notification_filters),
+                    onClick = { navController?.navigate(AppRoute.FilterList.route) }
+                )
+                val isGPSEnabled by settings.isGPSEnabled.observeAsState(false)
+                SwitchRow(
+                    icon = Icons.Outlined.LocationOn,
+                    label = stringResource(R.string.lbl_enable_gps),
+                    summary = stringResource(R.string.summary_gps),
+                    checked = isGPSEnabled,
+                    onCheckedChange = settings::setGPSEnabled
+                )
+                CalendarToggle()
+            }
+
+            SettingsGroup(stringResource(R.string.group_voice)) {
+                VoiceNavigationToggle()
+                AssistantReaderToggle()
+                // read again when the dialog closes
+                val hasKey = remember(dialog) { Settings(context).youTubeApiKey.isNotEmpty() }
+                ActionRow(
+                    icon = Icons.Outlined.MusicNote,
+                    label = stringResource(R.string.lbl_song_search),
+                    summary = stringResource(
+                        if (hasKey) R.string.summary_song_search_on else R.string.summary_song_search_off
+                    ),
+                    onClick = { dialog = Dialog.YouTubeKey }
+                )
+            }
+
+            SettingsGroup(stringResource(R.string.group_wifi)) {
+                ActionRow(
+                    icon = Icons.Outlined.Wifi,
+                    label = stringResource(R.string.lbl_glass_wifi),
+                    summary = stringResource(
+                        if (connectedDevice != null) R.string.summary_glass_wifi
+                        else R.string.summary_glass_wifi_disconnected
+                    ),
+                    enabled = connectedDevice != null,
+                    onClick = { dialog = Dialog.GlassWiFi }
+                )
+                if (hostMode == Settings.HostMode.WiFi) ActionRow(
+                    icon = Icons.Outlined.QrCode2,
+                    label = stringResource(R.string.lbl_qr_code),
+                    summary = stringResource(R.string.summary_qr_code),
+                    onClick = { dialog = Dialog.QrCode }
                 )
             }
         }
-    ) {
-        Text(stringResource(id = R.string.btn_connect_wifi))
-    }
-
-    val connectedDeviceState = serviceController?.connectedDevice?.collectAsState()
-    val connectedDevice = connectedDeviceState?.value
-    connectedDevice?.let {
-        DeviceStatusCard(it)
-    }
-
-    val mediaState = serviceController?.mediaState?.collectAsState()?.value
-    mediaState?.let {
-        MediaStatusCard(it, serviceController)
-    }
-
-    // Divider
-    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-    // Debug Buttons
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Text(
-            stringResource(id = R.string.lbl_dbg_notifications),
-            modifier = Modifier.weight(1f)
-        )
-        IconButton(
-            onClick = {
-                removeNotificationEnabled.value = DbgNotifications.removeNotification(context)
-            },
-            enabled = removeNotificationEnabled.value,
-            content = {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_baseline_remove_24),
-                    contentDescription = "Remove Notification"
-                )
-            }
-        )
-        IconButton(
-            onClick = {
-                DbgNotifications.postNotification(context)
-                removeNotificationEnabled.value = true
-            },
-            content = {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_baseline_add_24),
-                    contentDescription = "Post Notification"
-                )
-            }
-        )
     }
 }
 
+//region Preview
 @Composable
-private fun DeviceStatusCard(device: ConnectedDevice) {
-    val deviceName by device.name.collectAsState()
-    val batteryStatus by device.batteryStatus.collectAsState()
+private fun PreviewScreen(
+    isRunning: Boolean, device: ConnectedDevice?, mode: Settings.HostMode, isDark: Boolean = false
+) = AnotherGlassTheme(isDark) {
+    MainScreen(
+        null,
+        object : SettingsController() {
+            override val isServiceRunning: LiveData<Boolean> = MutableLiveData(isRunning)
+            override val hostMode: LiveData<Settings.HostMode> = MutableLiveData(mode)
+            override fun setServiceRunning(checked: Boolean) = Unit
+            override fun setHostMode(mode: Settings.HostMode) = Unit
+            override fun setGPSEnabled(enabled: Boolean) = Unit
+            override fun setNotificationsEnabled(enabled: Boolean) = Unit
+        },
+        object : IServiceController {
+            override val connectedDevice: StateFlow<ConnectedDevice?> = MutableStateFlow(device)
+            override val mediaState: StateFlow<MediaStateData?> =
+                MutableStateFlow(if (device == null) null else mockMediaState())
 
-    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .padding(16.dp)
-                .fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(text = "Device: $deviceName")
-            val batteryText = batteryStatus?.let {
-                "${it.level}% ${if (it.isCharging) "⚡" else ""}"
-            } ?: "N/A"
-            Text(text = "Battery: $batteryText")
-        }
-    }
+            override fun startService() = Unit
+            override fun stopService() = Unit
+            override fun sendMediaCommand(command: MediaCommandData) = Unit
+            override fun send(message: RPCMessage) = Unit
+        },
+    )
 }
 
-@Preview(showBackground = true)
+private fun previewDevice() = ConnectedDevice(
+    MutableStateFlow("Glass"), MutableStateFlow(BatteryStatusData(75, true))
+)
+
+@Preview
 @Composable
-fun DefaultPreview() {
-    AnotherGlassTheme {
-        MainScreen(
-            null,
-            object : SettingsController() {
-                override fun setServiceRunning(checked: Boolean) = Unit
-                override fun setHostMode(mode: Settings.HostMode) = Unit
-                override fun setGPSEnabled(enabled: Boolean) = Unit
-                override fun setNotificationsEnabled(enabled: Boolean) = Unit
-            },
-            object : IServiceController {
-                override val connectedDevice: StateFlow<ConnectedDevice?>
-                    get() = MutableStateFlow(
-                        ConnectedDevice(
-                            MutableStateFlow("Stub Device"),
-                            MutableStateFlow(BatteryStatusData(75, false))
-                        )
-                    )
-                override val mediaState: StateFlow<MediaStateData?> =
-                    MutableStateFlow(mockMediaState())
+fun MainScreenConnectedPreview() = PreviewScreen(true, previewDevice(), Settings.HostMode.Bluetooth)
 
-                override fun startService() = Unit
-                override fun stopService() = Unit
-                override fun sendMediaCommand(command: MediaCommandData) = Unit
-                override fun send(message: RPCMessage) = Unit
-            },
-        )
-    }
-}
+@Preview
+@Composable
+fun MainScreenDarkPreview() = PreviewScreen(true, previewDevice(), Settings.HostMode.Bluetooth, true)
+
+@Preview
+@Composable
+fun MainScreenWaitingPreview() = PreviewScreen(true, null, Settings.HostMode.WiFi)
+
+@Preview
+@Composable
+fun MainScreenOffPreview() = PreviewScreen(false, null, Settings.HostMode.Bluetooth)
+//endregion

@@ -5,23 +5,51 @@
 
 Companion application to handle **Google Glass Explorer Edition** and **Google Glass Enterprise Edition** communication with a phone without the official "My Glass" application and related Google Services.
 
-Currently, the application can:
- * pass GPS data from the phone to the Glass
- * forward ongoing and one-shot notifications to the Glass
- * control media playback on the phone (play/pause, next, previous) directly from Glass
- * perform tilt to wake up on Enterprise Edition like on Explorer Edition (be aware of battery usage)
- * pass Wi-Fi network information (SSID and password) from the phone to the Glass (Explorer Edition only)
+This is a fork of [inckie/AnotherGlass](https://github.com/inckie/AnotherGlass) that adds navigation, voice commands, the phone's assistant, an agenda and a timer for the Explorer Edition.
+
+| Feature | Explorer Edition | Enterprise Edition |
+| --- | --- | --- |
+| Notifications | Yes | Yes |
+| Photos and full messages in notifications | Yes | No |
+| Clear notifications on the phone from Glass | Yes | No |
+| Music controls | Yes | Yes |
+| Phone GPS on Glass, map of where you are | Yes | Yes |
+| Google Maps directions, with a moving map | Yes | No |
+| Voice commands for the phone | Yes | No |
+| Talk to the phone's assistant (Gemini) | Yes | No |
+| Agenda from the calendar of the phone | Yes | No |
+| Timer | Yes | No |
+| Send a Wi-Fi network from the phone to Glass | Yes | No |
+| Tilt to wake up (be aware of battery usage) | Built into Glass | Yes |
+
+The additions of this fork were tested with a Glass Explorer Edition and a Pixel 10.
 
 ## Building
 
-Project consist of 5 modules:
+The project consists of these modules:
 * **glass-xe** - Google Glass Explorer Edition application, containing Client Service
 * **glass-ee** - Google Glass Enterprise Edition application, containing Client Service
 * **mobile** - companion application for mobile device, containing Host Service
 * **shared** - a shared module with shared classes and constants
-* **shared-glass** - a shared module between Glass applications
+* **glass-shared** - a shared module between Glass applications
+* **xray-core**, **xray-android**, **xray-ui** - logging, and the log screen of the phone application
 
-Open and build in Android studio or using gradle command line.
+The project uses a submodule, get it first:
+
+```
+git submodule update --init
+```
+
+Open and build in Android Studio, or use the command line:
+
+```
+./gradlew :mobile:assembleDebug :glass-xe:assembleDebug
+adb -s <phone> install -r mobile/build/outputs/apk/debug/mobile-debug.apk
+adb -s <glass> install -r glass-xe/build/outputs/apk/debug/glass-xe-debug.apk
+```
+
+`adb devices` lists the serial numbers of the phone and of Glass. The phone needs Android 7 or newer, and Android 13 or newer to recognize voice commands.
+
 Builds can be signed by adding following properties in the root `local.properties` file:
 
 ```
@@ -35,53 +63,121 @@ key_password=<key password>
 
 ### Google Glass Explorer Edition
 
-Supports both Bluetooth and Wi-Fi connection modes.
+Supports both Bluetooth and Wi-Fi connection modes. Use Bluetooth if you can: the Wi-Fi connection is not encrypted, and talking to the assistant always goes over Bluetooth.
 
-1. Install both applications.
-2. Start Host Service from the phone app.
-3. On Glass, trigger/start AnotherGlass and choose connection mode:
-   - `Bluetooth` to connect over paired Bluetooth.
-   - `Wi-Fi` to connect using current network gateway IP.
-   - `Scan Barcode` to scan server IP from QR code (`ip` or `ip|label` format).
-4. If needed, use the long-press options and menu cards to reconnect using gateway IP or last scanned IP.
+1. Pair Glass with the phone, and install both applications.
+2. In the phone application, choose Bluetooth or Wi-Fi, and turn on the switch at the top.
+3. On Glass, tap the clock and choose `Connect to phone`. Then choose the connection:
+   - `Bluetooth` to connect to the paired phone. It turns Bluetooth on if it is off.
+   - `Wi-Fi` to connect using the current network gateway IP, for example to the hotspot of the phone.
+   - `Scan QR code` to scan the server IP from a QR code (`ip` or `ip|label` format), if both are on the same network. The phone application shows it in Wi-Fi mode. The last scanned IP becomes a quick option.
 
-For Bluetooth mode:
-1. Pair the Glass with the phone.
-2. Install both applications.
-3. Select Bluetooth connection mode in the phone application.
-4. Start service on Glass and choose `Bluetooth`.
+Glass keeps trying for about 30 seconds, or longer if the phone is out of range. Tap the card of AnotherGlass on Glass and choose `Disconnect` to stop.
 
-For Wi-Fi mode:
-1. Ensure Glass and phone are on the same network, or use phone hotspot.
-2. Start service on Glass and choose `Wi-Fi`, or `Scan Barcode` to provide an explicit server IP.
-3. If QR scan succeeds, the scanned IP is remembered and shown as a quick reconnect option.
+#### Phone settings
+
+| Setting | What it is for |
+| --- | --- |
+| `Location and map` | Phone location and maps on Glass. Allow location "all the time" |
+| `Notifications` | Notifications, music and directions. Needs notification access |
+| `Calendar` | The agenda. Needs access to the calendar |
+| `Open apps by voice` | Lets voice commands open Maps and YouTube Music. Needs "display over other apps" |
+| `Assistant answers` | Answers of Gemini as text. Needs the accessibility service of AnotherGlass |
+| `Play songs by name` | Finds songs for voice commands. Needs a YouTube API key |
+| `Notification filters` | Which notifications go to Glass |
+| `Connect Glass to Wi-Fi` | Sends a network name and password to Glass, which only supports 2.4 GHz |
+| `Show QR code` | The address of the phone, for a connection over Wi-Fi |
+
+The switches can be changed before Glass is connected. The menu in the corner has a test notification and the logs.
+
+If Android calls a setting restricted, open the App info of AnotherGlass, and choose "Allow restricted settings" in its menu.
 
 ### Google Glass Enterprise Edition
 
-Uses Wi-Fi to connect to the phone. Bluetooth is not supported (it has issues connecting from UI on latest firmware, and can only be connected from hidden Applications settings on my device, but disconnects often).
+Uses Wi-Fi to connect to the phone, and has none of the additions of this fork. Bluetooth is not supported (it has issues connecting from UI on latest firmware, and can only be connected from hidden Applications settings on my device, but disconnects often).
 
 1. Setup and start Wi-Fi hotspot on the phone.
 2. Connect the Glass to the phone's Wi-Fi hotspot.
 3. Install both applications.
 4. Select Wi-Fi connection mode in the mobile application.
-5. Toggle service switch on the phone application to start Host Service. Accept the permissions requests.
+5. Turn on the switch at the top of the phone application. Accept the permissions requests.
 6. Run AnotherGlass application the Glass device from the launcher. Accept the permission requests.
 
 Connection service keeps running in the background even if application is closed. Use swipe up or two fingers swipe down gestures to stop the service when in the application.
 
 Without using a hotspot, if both devices are on the same Wi-Fi network, you can generate a QR code with the phone local IP address and scan it on the Glass by long-pressing the Service state card and selecting `Barcode` option.
 
-To enable GPS location passthrough on the Glass you will need to give the applicationMOCK_LOCATION permission. Run ADB command `adb shell appops set com.damn.anotherglass.glass.ee android:mock_location allow`, or tap on the Map card to open Developer settings and set AnotherGlass as GPS mocking application. Restart the service after the change.
+To enable GPS location passthrough on the Glass you will need to give the application `MOCK_LOCATION` permission. Run ADB command `adb shell appops set com.damn.anotherglass.glass.ee android:mock_location allow`, or tap on the Map card to open Developer settings and set AnotherGlass as GPS mocking application. Restart the service after the change.
+
+## Navigation (Explorer Edition)
+
+Start a route in Google Maps on the phone, or by voice from Glass. A card shows the next turn, the road and the arrival time while the route lasts.
+
+With `Location and map` on, the card also shows a map that follows the phone, with the direction of travel up. It has no line for the route: Google Maps only shares its directions, in its notification. An update of Google Maps can change that notification, and break the card.
+
+Maps are drawn on the phone from [OpenStreetMap](https://www.openstreetmap.org/copyright) and sent to Glass, so Glass needs no internet for them. The map servers can tell roughly where you are. Turn off `Location and map` to stop that, directions still work as text.
+
+## Voice commands (Explorer Edition)
+
+Glass only recognizes a fixed list of phrases after "ok glass", so the names of these commands come from that list. `Connect to phone` and `Show my calendar` are not on it: tap the clock, swipe to them and tap.
+
+Say "ok glass, make a request", and then:
+
+| Say | What happens |
+| --- | --- |
+| "navigate to *(place)*", "take me to *(place)*" | Starts a route in Google Maps |
+| "play *(song or artist)*" | Finds it with the YouTube API and plays it in YouTube Music |
+| "play music", "pause", "next", "previous" | Controls the music |
+| "talk to assistant", "ask Gemini" | Opens the assistant, see below |
+| "set a timer for *(time)*", "cancel the timer" | Starts or stops the timer of Glass |
+| "what's on my calendar", "what's next" | Shows the agenda |
+
+Anything else is taken as a place to navigate to. Tap when you have finished speaking, swipe down to cancel.
+
+* Speech is sent over Bluetooth and recognized on the phone, so Glass needs no Wi-Fi. If the phone can't do that, Glass uses its own recognizer, which needs Wi-Fi.
+* Commands also work while the phone is locked. Google Maps only starts a route once the phone is unlocked.
+* Playing a song by its name needs a free API key of your own: create one in Google Cloud with YouTube Data API v3 enabled, then add it under `Play songs by name` in the phone application. It is stored only on that phone, and is not a part of the build.
+
+## Assistant (Explorer Edition)
+
+Say "ok glass, post a question", wait for "Go ahead, ask", and ask. Glass acts as a Bluetooth headset of the phone, so the assistant listens and speaks through it. Glass has to be paired with the phone and worn: it doesn't carry the sound otherwise. This works without the connection of AnotherGlass, everything below needs it.
+
+Turn on `Assistant answers` in the phone application to see the answers of Gemini as text:
+
+* Swipe to scroll, tap to reply, swipe down to close.
+* If the answer ends with a question, Glass listens again on its own, up to 5 times in a row.
+
+Gemini has no way to share its answers, so an accessibility service reads them from its window. It only looks at the Gemini window, only during a conversation started from Glass, and sends the text only to Glass. An update of Gemini can break this.
+
+If Glass shows "Reconnecting to your phone…", the Bluetooth link didn't let the sound through, and Glass is restarting its Bluetooth. Ask again when it is done.
+
+Glass takes every refusal of the phone for a failed phone call, and leaves an "Unknown" call in the timeline that applications can't remove. The application avoids causing them, but if the phone is busy at that moment, there can still be one. Delete it by hand.
+
+## Timer (Explorer Edition)
+
+Say "ok glass, start a timer", swipe to choose how long, and tap to start. Or ask the phone for any time, for example "set a timer for an hour and a half".
+
+The timer runs on Glass and doesn't need the phone. Tap its card to pause it, add a minute or cancel it. When the time is up, Glass turns its screen on and beeps for up to a minute, tap to stop. There is one timer at a time, and it is lost if Glass restarts.
+
+## Agenda (Explorer Edition)
+
+Say "ok glass, make a request", then "what's on my calendar". Or tap the clock and choose `Show my calendar`. It shows the next 7 days, one card for every event, swipe to see more.
+
+The events come from the calendars that are visible on the phone, without those you have declined. The phone reads them each time and sends them only to Glass, which doesn't save them. Turn on `Calendar` first.
+
+## Notifications
+
+Notifications of the phone appear in the timeline of Glass. On the Explorer Edition they come with photos, tap one to read all of it and swipe to scroll. A tap or a swipe down then closes it, and clears it on the phone too.
 
 ## Details
 
 Originally, Glass application was serving as a host, and mobile was supposed to connect to it when some updates needed to be passed over, like notification status change or URL intent. But it turned out that the primary use case for the service was to serve as a GPS location provider, since most of my glassware is relying directly on web backends through tethered connection, so I switched the roles. In the future, I can add some 'temporary disconnected' state, when the Glass side will disconnect from the mobile application, but will open listening port so mobile application can 'knock' to re-instantiate the connection.
 
-Can use Java object stream or JSON Lines to send data to Google Glass, since I don't want to mess with protocol buffers yet.
+Data is sent as JSON Lines. Java object stream is supported too, see `SerializerProvider`.
 
 ## Media Playback Controls
 
-While the Host Service is running, AnotherGlass mirrors the currently playing media session from the phone to Glass in near real-time. Any app that integrates with the Android media system (Spotify, YouTube, YouTube Music, Podcast apps, etc.) is supported automatically — no extra setup is required.
+While the Host Service is running, AnotherGlass mirrors the currently playing media session from the phone to Glass in near real-time. Any app that integrates with the Android media system (Spotify, YouTube, YouTube Music, Podcast apps, etc.) is supported automatically. The phone application only needs notification access, turn on `Notifications` to grant it.
 
 **What you see:**
 - The current track title, artist, and playback state are shown on the phone app UI.
@@ -93,13 +189,22 @@ While the Host Service is running, AnotherGlass mirrors the currently playing me
 - **Double-tap** — skip to next track.
 - **Explorer Edition playback screen:** swipe left/right to reach dedicated Previous and Next track cards; tap either to send that command.
 
-Controls that the source app does not support are automatically disabled based on what the app reports as available actions.
+In the phone application, controls that the source app does not support are disabled. Glass always offers all of them.
 
 The media card disappears automatically when there is nothing playing.
 
+## Checking the Glass screens
+Debug builds of the Explorer Edition application can show its cards with made-up content, without a phone:
+
+```
+adb -s <glass> shell am startservice -n com.damn.anotherglass.host/com.damn.anotherglass.glass.host.ScreenProbeService --es screen media
+```
+
+Use `--es screen stop` to remove them. The other names are in `ScreenProbeService`.
+
 ## Debug Python client
 There is a simple Python client in `python` folder to test the Glass Enterprise application without the mobile application. It can send fake GPS coordinates, notifications, and simulated media playback state to the Glass, and also receives and handles media control commands sent back from the Glass.
-Make sure to change communication protocol to JSON Lines by setting `SerializerProvider.currentSerializer` to `JSON`.
+It uses JSON Lines, the default communication protocol (`SerializerProvider.currentSerializer`).
 
 ## APK Server
 There is a small GUI tool in `python/apk_server.py` to simplify sideloading APK files onto the Glass over Wi-Fi without ADB.
@@ -107,10 +212,12 @@ There is a small GUI tool in `python/apk_server.py` to simplify sideloading APK 
 1. Run `apk_server.py` (requires `qrcode` and `Pillow` from `python/requirements.txt`).
 2. The tool scans its own directory for `.apk` files and lists them.
 3. Select the APK you want to install and press **Start** — a local HTTP server starts serving that file.
-4. A QR code with the download URL is displayed. Scan it on the Glass using the `Scan Barcode` connection option (or any QR scanner), then open the URL in a browser or download manager to install the APK.
+4. A QR code with the download URL is displayed. Scan it on the Glass using the `Scan QR code` connection option (or any QR scanner), then open the URL in a browser or download manager to install the APK.
 5. Press **Stop** or close the window when done.
 
 ## AnotherGlass Plans
+
+These are the plans of the original project, without what is done already.
 
 ### General
 
@@ -134,9 +241,6 @@ There is a small GUI tool in `python/apk_server.py` to simplify sideloading APK 
 ### Glass Explorer Edition
 * Make a better Service Dashboard LiveCard.
 * Try to handle notifications action buttons on the Glass.
-* Add Dismiss command to notifications (send message to mobile application).
-* Add notifications filter options and better display.
-* Add one time notification stack activity (easy, but lazy).
 * Handle Bluetooth reconnects (Glass sometimes loses the Bluetooth connection and immediately reconnects, but I stop the service for now).
 
 ## GlassWare Plans
@@ -148,7 +252,9 @@ Also they will make use of AnotherGlass to handle initial setup and route intent
 
 * Face capture/recognizer (written, but not public)
 * Better navigation directions (written, but not public)
-* Basic calendar agenda viewer
 * Voice recorder
-* Timer
 * Better QR2 scanner
+
+## License
+
+MIT, see [LICENSE](LICENSE).

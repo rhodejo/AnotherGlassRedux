@@ -2,6 +2,7 @@ package com.damn.anotherglass.shared.rpc;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.damn.anotherglass.shared.BinaryData;
@@ -72,5 +73,20 @@ public class JsonMessageSerializerTest {
         assertEquals("AQID/w==", encodedBytes);
         assertTrue(jsonLine.endsWith("\n"));
     }
-}
 
+    @Test
+    public void readMessage_skipsDamagedMessageAndReadsTheNext() throws Exception {
+        String lines = "{\"service\":\"Media\",\"payload\":{\"bytes\":\"abc\n" + // cut in the middle
+                "{\"service\":\"X\",\"type\":\"no.such.Class\",\"payload\":{}}\n" +
+                "{\"service\":\"Ping\"}\n";
+        IMessageSerializer serializer = new JsonMessageSerializer(
+                new java.io.ByteArrayInputStream(lines.getBytes("UTF-8")),
+                new java.io.ByteArrayOutputStream());
+
+        // not null and not a null service, these mean that the connection is closed
+        assertEquals("malformed", serializer.readMessage().service);
+        assertEquals("malformed", serializer.readMessage().service);
+        assertEquals("Ping", serializer.readMessage().service);
+        assertNull(serializer.readMessage());
+    }
+}

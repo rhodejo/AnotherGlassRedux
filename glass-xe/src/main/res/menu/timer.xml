@@ -1,0 +1,14 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/timer_pause"
+        android:icon="@drawable/ic_pause"
+        android:title="@string/timer_pause" />
+    <item
+        android:id="@+id/timer_add"
+        android:icon="@drawable/ic_add"
+        android:title="@string/timer_add" />
+    <item
+        android:id="@+id/timer_cancel"
+        android:icon="@drawable/ic_close"
+        android:title="@string/timer_cancel" />
+</menu>

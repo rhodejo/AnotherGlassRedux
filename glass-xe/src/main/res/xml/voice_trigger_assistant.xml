@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Glass can only recognize the phrases that are built into it by voice (VoiceTriggers.Command). -->
+<trigger command="POST_A_QUESTION" />

@@ -1,21 +1,8 @@
 <resources>
-    <!-- Default screen margins, per the Glass design guidelines. -->
+    <!-- In pixels, per the Glass design guidelines: the screen is always 640x360. -->
     <dimen name="card_margin">40px</dimen>
-
-    <!-- The recommended margin for the top, left, and right edges of a card. -->
-    <dimen name="glass_card_margin">40px</dimen>
-
-    <!-- The recommended margin between the bottom of the card and the footer. This is
-         an adjusted value so that the baseline of the text in the footer sits 40px
-         from the bottom of the card, matching the other margins. -->
-    <dimen name="glass_card_footer_margin">33px</dimen>
-
-    <!-- The recommended margin for the left column of the two-column card. -->
-    <dimen name="glass_card_two_column_margin">30px</dimen>
-
-    <!-- The maximum height of the body content inside a card. -->
-    <dimen name="glass_card_body_height">240px</dimen>
-
-    <!-- The width of the left column in the two-column layout. -->
-    <dimen name="glass_card_left_column_width">240px</dimen>
+    <dimen name="text_title">48px</dimen>
+    <dimen name="text_body">36px</dimen>
+    <dimen name="text_secondary">28px</dimen>
+    <dimen name="text_footnote">24px</dimen>
 </resources>

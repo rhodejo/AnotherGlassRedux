@@ -24,10 +24,12 @@ public class NotificationData implements Serializable {
         public String text;
         public long time;
         public BinaryData senderIcon;
+        public BinaryData image; // attached photo
     }
 
     @NonNull
     public Action action;
+    public String key; // system wide unique key, null for messages of the app itself
     public int id;
     public String packageName;
     public String appName;

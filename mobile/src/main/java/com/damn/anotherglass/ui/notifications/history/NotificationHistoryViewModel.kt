@@ -1,6 +1,7 @@
 package com.damn.anotherglass.ui.notifications.history
 
 import android.content.Context
+import android.text.format.DateUtils
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -15,9 +16,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
+import java.text.DateFormat
 import java.util.Date
-import java.util.Locale
 
 data class NotificationHistoryItem(
     val notification: NotificationData,
@@ -31,8 +31,6 @@ class NotificationHistoryViewModel(
     private val _historyItems = MutableStateFlow<List<NotificationHistoryItem>>(emptyList())
 
     val historyItems: StateFlow<List<NotificationHistoryItem>> = _historyItems.asStateFlow()
-
-    private val timeFormat = SimpleDateFormat("MMM dd, HH:mm:ss", Locale.getDefault())
 
     init {
         loadHistory()
@@ -55,7 +53,10 @@ class NotificationHistoryViewModel(
         }
     }
 
-    fun formatTimestamp(timestamp: Long): String = timeFormat.format(Date(timestamp))
+    fun formatTimestamp(timestamp: Long): String = (
+            if (DateUtils.isToday(timestamp)) DateFormat.getTimeInstance(DateFormat.SHORT)
+            else DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+            ).format(Date(timestamp))
 
     fun onCreateFilterFromNotification(notificationId: Int, navController: NavController?) {
         val historyItem = _historyItems.value.find { it.notification.id == notificationId }

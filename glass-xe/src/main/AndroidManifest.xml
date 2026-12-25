@@ -12,12 +12,22 @@
     <uses-permission android:name="android.permission.BLUETOOTH" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Turns the screen on when the time is up -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- Messages about the assistant cover the "Call failed" card of Glass. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission
         android:name="android.permission.ACCESS_MOCK_LOCATION"
         tools:ignore="MockLocation,ProtectedPermissions" />
+    <!-- Allows a custom/unrestricted Glass voice trigger (development/sideload builds). -->
+    <uses-permission
+        android:name="com.google.android.glass.permission.DEVELOPMENT"
+        tools:ignore="ProtectedPermissions" />
 
     <application
         android:allowBackup="true"
@@ -27,6 +37,10 @@
         android:theme="@style/AppTheme">
         <activity
             android:name=".notifications.NotificationsActivity"
+            android:icon="@drawable/ic_glass_logo"
+            android:label="@string/title_activity_notifications" />
+        <activity
+            android:name=".notifications.NotificationDetailActivity"
             android:icon="@drawable/ic_glass_logo"
             android:label="@string/title_activity_notifications" />
         <activity
@@ -44,7 +58,7 @@
             android:label="@string/title_activity_barcode_scanner" />
         <activity
             android:name=".StartActivity"
-            android:icon="@drawable/ic_glass_logo"
+            android:icon="@drawable/ic_phone"
             android:label="@string/title_activity_start">
             <intent-filter>
                 <action android:name="com.google.android.glass.action.VOICE_TRIGGER" />
@@ -55,11 +69,19 @@
                 android:resource="@xml/voice_trigger" />
         </activity>
 
+        <receiver
+            android:name=".bluetooth.BluetoothRestarter"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.bluetooth.adapter.action.STATE_CHANGED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
         <service
             android:name=".HostService"
             android:enabled="true"
-            android:exported="true"
-            android:icon="@drawable/ic_action_icon"
+            android:exported="false"
+            android:icon="@drawable/ic_glass_logo"
             android:label="@string/title_activity_card_service" />
 
         <activity
@@ -68,6 +90,80 @@
         <activity
             android:name=".BroadcastingStopMenuActivity"
             android:theme="@style/MenuTheme" />
+
+        <activity
+            android:name=".voice.VoiceCommandActivity"
+            android:icon="@drawable/ic_mic"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="com.google.android.glass.action.VOICE_TRIGGER" />
+            </intent-filter>
+
+            <meta-data
+                android:name="com.google.android.glass.VoiceTrigger"
+                android:resource="@xml/voice_trigger_command" />
+        </activity>
+        <activity
+            android:name=".voice.AssistantAnswerActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:icon="@drawable/ic_glass_logo"
+            android:label="@string/assistant_answer_title"
+            android:launchMode="singleTask"
+            android:taskAffinity="" />
+        <activity
+            android:name=".voice.AssistantActivity"
+            android:icon="@drawable/ic_assistant"
+            android:label="@string/assistant_answer_title"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="com.google.android.glass.action.VOICE_TRIGGER" />
+            </intent-filter>
+
+            <meta-data
+                android:name="com.google.android.glass.VoiceTrigger"
+                android:resource="@xml/voice_trigger_assistant" />
+        </activity>
+        <activity
+            android:name=".timer.TimerPickerActivity"
+            android:icon="@drawable/ic_timer"
+            android:label="@string/title_timer">
+            <intent-filter>
+                <action android:name="com.google.android.glass.action.VOICE_TRIGGER" />
+            </intent-filter>
+
+            <meta-data
+                android:name="com.google.android.glass.VoiceTrigger"
+                android:resource="@xml/voice_trigger_timer" />
+        </activity>
+        <activity
+            android:name=".calendar.AgendaActivity"
+            android:icon="@drawable/ic_calendar"
+            android:label="@string/title_calendar">
+            <intent-filter>
+                <action android:name="com.google.android.glass.action.VOICE_TRIGGER" />
+            </intent-filter>
+
+            <meta-data
+                android:name="com.google.android.glass.VoiceTrigger"
+                android:resource="@xml/voice_trigger_calendar" />
+        </activity>
+        <activity
+            android:name=".timer.TimerMenuActivity"
+            android:exported="false"
+            android:theme="@style/MenuTheme" />
+        <activity
+            android:name=".timer.TimerDoneActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="" />
+        <service
+            android:name=".timer.TimerService"
+            android:exported="false" />
+        <receiver
+            android:name=".timer.TimerReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

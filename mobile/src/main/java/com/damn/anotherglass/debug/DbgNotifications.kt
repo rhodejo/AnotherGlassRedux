@@ -7,37 +7,30 @@ import com.damn.anotherglass.R
 import com.damn.anotherglass.core.GlassService
 import com.damn.anotherglass.utility.getService
 
+/** Shows whether notifications get to Glass. */
 object DbgNotifications {
 
     fun postNotification(context: Context) {
         GlassService.createChannels(context)
         ++notificationId
+        val title = context.getString(R.string.test_notification_title, notificationId)
         val notification = NotificationCompat
             .Builder(context, GlassService.sCHANNEL_DEFAULT)
-            .setContentTitle("Debug notification $notificationId")
-            .setContentText("This is a test notification $notificationId")
-            .setTicker("Debug notification $notificationId")
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle(title)
+            .setContentText(context.getString(R.string.test_notification_text))
+            .setTicker(title)
+            .setSmallIcon(R.drawable.ic_stat_glass_24)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVibrate(longArrayOf(0))
             .setSound(null)
             .build()
 
-        notificationManager(context).notify(NOTIFICATION_BASE_ID + notificationId, notification)
-    }
-
-    fun removeNotification(context: Context): Boolean {
-        if (notificationId > 0)
-            notificationManager(context).cancel(NOTIFICATION_BASE_ID + notificationId--)
-        return notificationId > 0
-    }
-
-    var notificationId: Int = 0
-        private set
-
-    private fun notificationManager(context: Context) =
         context.getService<NotificationManager>(Context.NOTIFICATION_SERVICE)
+            .notify(NOTIFICATION_BASE_ID + notificationId, notification)
+    }
+
+    private var notificationId: Int = 0
 
     private const val NOTIFICATION_BASE_ID: Int = 10101 + 100
 }

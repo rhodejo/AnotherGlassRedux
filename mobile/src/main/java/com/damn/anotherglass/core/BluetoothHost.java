@@ -28,12 +28,14 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingDeque;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 
 public class BluetoothHost implements IRPCHost {
 
     private static final String NAME = "AnotherGlass";
     private static final String TAG = "GlassHostBt";
+    private static final int LISTEN_RETRY_MS = 3000;
 
     private final RPCHandler mHandler;
 
@@ -97,9 +99,11 @@ public class BluetoothHost implements IRPCHost {
                 try {
                     serverSocket = bt.listenUsingInsecureRfcommWithServiceRecord(NAME, Constants.uuid);
                 } catch (IOException e) {
-                    String error = e.getLocalizedMessage();
-                    mHandler.onConnectionLost(error);
-                    break;
+                    // Bluetooth is off, wait until it is back
+                    ALog.w(TAG, "Can't listen for connections: " + e.getMessage());
+                    for (int i = 0; mActive && i < LISTEN_RETRY_MS / 100; i++)
+                        Sleep.sleep(100);
+                    continue;
                 }
 
                 mHandler.onWaiting();
@@ -109,6 +113,10 @@ public class BluetoothHost implements IRPCHost {
                     serverSocket = null;
                     if (socket == null)
                         continue;
+                    if (BluetoothDevice.BOND_BONDED != socket.getRemoteDevice().getBondState()) {
+                        ALog.w(TAG, "Rejected a device that is not paired");
+                        continue;
+                    }
                     runLoop(socket);
                 } catch (Exception e) {
                     ALog.e(TAG, "Exception in runLoop: " + e, e);
@@ -144,13 +152,18 @@ public class BluetoothHost implements IRPCHost {
         private void runLoop(BluetoothSocket socket) throws Exception {
             final BluetoothDevice remoteDevice = socket.getRemoteDevice();
             ALog.d(TAG, "Connected to " + remoteDevice.getName());
+            mQueue.clear(); // leftovers of the previous connection
             mHandler.onConnectionStarted(remoteDevice.getName());
-            try (DisconnectReceiver ignored = new DisconnectReceiver(mContext, remoteDevice, this::onConnectionLost)) {
+            final AtomicBoolean connected = new AtomicBoolean(true);
+            try (DisconnectReceiver ignored = new DisconnectReceiver(mContext, remoteDevice, () -> {
+                ALog.i(TAG, "Device was disconnected");
+                connected.set(false);
+            })) {
 
                 try (InputStream inputStream = socket.getInputStream();
                      OutputStream outputStream = socket.getOutputStream()) {
                     IMessageSerializer serializer = SerializerProvider.getSerializer(inputStream, outputStream);
-                    while (mActive) {
+                    while (mActive && connected.get()) {
                         while (serializer.isReady() || inputStream.available() > 0) {
                             RPCMessage objectReceived = serializer.readMessage();
                             if (null == objectReceived || null == objectReceived.service)
@@ -167,10 +180,6 @@ public class BluetoothHost implements IRPCHost {
             }
         }
 
-        private void onConnectionLost() {
-            ALog.i(TAG, "Device was disconnected");
-            mActive = false;
-        }
     }
 
 }

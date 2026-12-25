@@ -17,6 +17,7 @@ import com.damn.anotherglass.shared.rpc.RPCHandler;
 import com.damn.anotherglass.shared.rpc.RPCMessage;
 import com.damn.anotherglass.shared.rpc.RPCMessageListener;
 import com.damn.anotherglass.shared.rpc.SerializerProvider;
+import com.damn.anotherglass.shared.utility.Closeables;
 import com.damn.anotherglass.shared.utility.DisconnectReceiver;
 import com.damn.anotherglass.shared.utility.Sleep;
 
@@ -32,6 +33,13 @@ public class BluetoothClient implements IRPCClient {
 
     private static final String TAG = "BluetoothClient";
 
+    private static final long SHUTDOWN_TIMEOUT_MS = 1000;
+
+    // the phone listens again once it notices that the previous connection is gone, up to 20 s
+    private static final int CONNECT_ATTEMPTS = 20; // about 30 s
+    private static final long CONNECT_RETRY_MS = 1500;
+    private static final long ENABLE_TIMEOUT_MS = 15_000;
+
     private volatile Connection mConnection; // should be atomic
 
     private class Connection extends Thread {
@@ -41,6 +49,8 @@ public class BluetoothClient implements IRPCClient {
         private final BlockingQueue<RPCMessage> mQueue = new LinkedBlockingDeque<>();
 
         private final RPCHandler mHandler;
+
+        private volatile BluetoothSocket mSocket;
 
         private volatile boolean mConnected = false; // are we are actually connected
 
@@ -58,6 +68,7 @@ public class BluetoothClient implements IRPCClient {
 //                    return;
 //                }
                 BluetoothAdapter bt = BluetoothAdapter.getDefaultAdapter();
+                enable(bt);
                 bt.cancelDiscovery();
                 Set<BluetoothDevice> pairedDevices = bt.getBondedDevices();
                 if (null == pairedDevices || pairedDevices.isEmpty()) {
@@ -83,6 +94,18 @@ public class BluetoothClient implements IRPCClient {
             }
         }
 
+        /** There are no paired devices while Bluetooth is off. */
+        @SuppressLint("MissingPermission")
+        private void enable(@NonNull BluetoothAdapter bt) {
+            if (bt.isEnabled())
+                return;
+            Log.w(TAG, "Bluetooth is off, turning it on");
+            mHandler.onWaiting();
+            bt.enable();
+            for (int i = 0; i < ENABLE_TIMEOUT_MS / 100 && !bt.isEnabled() && mConnection == this; i++)
+                Sleep.sleep(100);
+        }
+
         public void send(@NonNull RPCMessage message) {
             if(!mQueue.offer(message))
                 Log.e(TAG, "Failed to queue message");
@@ -93,28 +116,46 @@ public class BluetoothClient implements IRPCClient {
             // send empty message to notify host we are shutting down
             mQueue.add(new RPCMessage(null, null));
             try {
-                join();
+                join(SHUTDOWN_TIMEOUT_MS);
             } catch (InterruptedException e) {
                 e.printStackTrace();
             }
+            if (isAlive()) // still connecting
+                Closeables.close(mSocket);
             Log.i(TAG, "Connection was shut down");
+        }
+
+        /**
+         * Only ever connects to our own service on the phone. Do not guess the channel instead:
+         * other ones belong to the phone, such as the headset profile, which this would break.
+         */
+        @SuppressLint("MissingPermission")
+        private BluetoothSocket connect(@NonNull BluetoothDevice device) throws IOException {
+            for (int attempt = 1; ; attempt++) {
+                BluetoothSocket socket = device.createInsecureRfcommSocketToServiceRecord(Constants.uuid);
+                mSocket = socket;
+                try {
+                    socket.connect();
+                    return socket;
+                } catch (IOException e) {
+                    Closeables.close(socket);
+                    Log.w(TAG, "Connection attempt " + attempt + " failed: " + e.getMessage());
+                    if (attempt >= CONNECT_ATTEMPTS || mConnection != this)
+                        throw e;
+                }
+                if (attempt == 1)
+                    mHandler.onWaiting();
+                Sleep.sleep(CONNECT_RETRY_MS);
+                if (mConnection != this)
+                    throw new IOException("Stopped while connecting");
+            }
         }
 
         @SuppressLint("MissingPermission")
         private void runLoop(@NonNull BluetoothDevice device) throws Exception {
             BluetoothSocket socket = null;
             try {
-                try {
-                    socket = device.createInsecureRfcommSocketToServiceRecord(Constants.uuid);
-                    socket.connect();
-                } catch (Exception e) {
-                    Log.w(TAG, "Standard connection failed, trying fallback: " + e.getMessage());
-                    if (socket != null)
-                        socket.close();
-                    Sleep.sleep(500);
-                    socket = (BluetoothSocket) device.getClass().getMethod("createRfcommSocket", int.class).invoke(device, 1);
-                    socket.connect();
-                }
+                socket = connect(device);
                 Log.i(TAG, "Client has connected to " + device.getName());
                 AtomicBoolean active = new AtomicBoolean(true);
                 try (DisconnectReceiver ignored = new DisconnectReceiver(mContext, device, () -> active.getAndSet(false));

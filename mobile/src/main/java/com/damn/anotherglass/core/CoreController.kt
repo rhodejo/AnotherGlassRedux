@@ -6,7 +6,7 @@ import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
@@ -26,7 +26,7 @@ class CoreController(
     private val controller: ServiceController
 ) : SettingsController() {
 
-    private val gpsPermissionLauncher: ActivityResultLauncher<String>
+    private val gpsPermissionLauncher: ActivityResultLauncher<Array<String>>
     private val servicePermissionLauncher: ActivityResultLauncher<Array<String>>
 
     private val settings = Settings(activity)
@@ -80,7 +80,7 @@ class CoreController(
     }
 
     private fun askEnableNotificationService() {
-        AlertDialog.Builder(activity)
+        MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.msg_notification_listener_service_title)
             .setMessage(R.string.notification_listener_service_message)
             .setPositiveButton(android.R.string.ok) { _, _ ->
@@ -111,7 +111,13 @@ class CoreController(
 
     override fun setGPSEnabled(enabled: Boolean) {
         if (enabled && !GPSExtension.hasGeoPermission(activity)) {
-            gpsPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+            // Android 12+ ignores a request for precise location alone
+            gpsPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
             return
         }
         settings.isGPSEnabled = enabled

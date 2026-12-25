@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <!-- Debug builds only. DUMP is held by the adb shell, not by ordinary apps. -->
+        <receiver
+            android:name=".debug.VoiceProbeReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="com.damn.anotherglass.debug.VOICE_PROBE" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name=".debug.PhotoProbeReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="com.damn.anotherglass.debug.PHOTO_PROBE" />
+            </intent-filter>
+        </receiver>
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="com.damn.anotherglass.debug.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/debug_paths" />
+        </provider>
+        <receiver
+            android:name=".debug.MapProbeReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+        <receiver
+            android:name=".debug.NavigationProbeReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+        <receiver
+            android:name=".debug.NavigationEventProbeReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+        <receiver
+            android:name=".debug.AssistantProbeReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+        <receiver
+            android:name=".debug.AgendaProbeReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+        <receiver
+            android:name=".debug.ScoProbeReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+        <!-- started from adb in tests -->
+        <service
+            android:name=".core.GlassService"
+            android:exported="true"
+            tools:replace="android:exported" />
+    </application>
+</manifest>

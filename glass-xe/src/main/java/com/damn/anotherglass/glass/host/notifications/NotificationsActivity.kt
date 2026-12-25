@@ -66,11 +66,13 @@ class NotificationsActivity : Activity() {
         }
 
         // todo: handle controls: allow to dismiss single/all
-        mCardScroller.onItemClickListener = AdapterView.OnItemClickListener { parent, view, position, id ->
+        mCardScroller.onItemClickListener = AdapterView.OnItemClickListener { _, _, position, _ ->
                 val notification = mNotifications[position]
-                NotificationController.instance.dismissNotification(NotificationId(notification))
-                val am = getSystemService(AUDIO_SERVICE) as AudioManager?
-                am?.playSoundEffect(Sounds.DISMISSED)
+                (getSystemService(AUDIO_SERVICE) as AudioManager?)?.playSoundEffect(Sounds.TAP)
+                startActivity(
+                    android.content.Intent(this, NotificationDetailActivity::class.java)
+                        .putExtra(NotificationDetailActivity.EXTRA_ID, NotificationId(notification))
+                )
             }
         setContentView(mCardScroller)
     }

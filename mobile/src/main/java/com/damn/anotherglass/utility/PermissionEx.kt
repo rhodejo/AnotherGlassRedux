@@ -10,7 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 // I wonder is there is less idiotic way to write it modern Android
 @SuppressLint("InlinedApi")
 fun ComponentActivity.createGPSPermissionLauncher(handler: (Boolean) -> Unit)
-        : ActivityResultLauncher<String> {
+        : ActivityResultLauncher<Array<String>> {
 
     val requestBG = when {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.Q -> null
@@ -20,9 +20,10 @@ fun ComponentActivity.createGPSPermissionLauncher(handler: (Boolean) -> Unit)
     }
 
     return registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
+        ActivityResultContracts.RequestMultiplePermissions()
     ) {
-        if (!it || null == requestBG) handler(it)
+        val granted = it[Manifest.permission.ACCESS_FINE_LOCATION] == true
+        if (!granted || null == requestBG) handler(granted)
         else requestBG.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
     }
 }

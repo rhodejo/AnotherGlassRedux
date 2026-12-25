@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Custom keyword; requires the Glass DEVELOPMENT permission. It is only for tapping: Glass
+     cannot recognize it by voice, and has no phrase of its own that fits. -->
+<trigger keyword="show my calendar" />

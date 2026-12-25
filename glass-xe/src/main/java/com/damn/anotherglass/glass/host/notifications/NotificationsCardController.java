@@ -19,13 +19,14 @@ import com.damn.glass.shared.notifications.NotificationId;
 import com.google.android.glass.timeline.LiveCard;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class NotificationsCardController extends BroadcastReceiver {
 
     private static final String NOTIFICATIONS_DISMISS = "com.damn.anotherglass.glass.host.notifications.dismiss";
 
-    private static final String TAG = "NotificationsCardController";
+    private static final String TAG = "NotificationsCards";
 
     // Broadcast intent key for card ID
     private static final String KEY_CARD = "card";
@@ -64,8 +65,7 @@ public class NotificationsCardController extends BroadcastReceiver {
             }
         } else if (data.action == NotificationData.Action.Removed) {
             removeOngoing(id); // don't bother to check if it was ongoing there, just try to remove
-            // do not remove dismissible ones for now
-            // todo: remove dismissible ones and remove card if stack is empty
+            refreshStack();
         }
     }
 
@@ -78,7 +78,10 @@ public class NotificationsCardController extends BroadcastReceiver {
             liveCard = new LiveCard(service, STACK_LIVE_CARD_TAG);
             PendingIntent intent = getCardDismissPendingIntent(id.toString());
             liveCard.setAction(intent);
-            liveCard.publish(LiveCard.PublishMode.REVEAL);
+            liveCard.setViews(getViews(data, false));
+            // Silent: several can arrive at once after connecting, and the Glass home screen
+            // can crash when cards are revealed one right after another
+            liveCard.publish(LiveCard.PublishMode.SILENT);
             mOngoingCards.put(id, liveCard);
         }
     }
@@ -93,16 +96,32 @@ public class NotificationsCardController extends BroadcastReceiver {
 
         // Update intent
         // todo: logic there is a bit flawed, since NotificationsActivity can't clear stack or remove card right now
-        PendingIntent pendingIntent =
-                hasMore
-                        ? getNotificationsPendingListIntent()
-                        : getCardDismissPendingIntent(CARD_ID_STACK);
+        // Always open the list so any notification can be tapped to read its full message.
+        PendingIntent pendingIntent = getNotificationsPendingListIntent();
         mStackedCard.setAction(pendingIntent);
 
         if (!mStackedCard.isPublished())
             mStackedCard.publish(LiveCard.PublishMode.REVEAL);
         else if (isNew)
             mStackedCard.navigate();
+    }
+
+    /** Updates the stack after a notification is gone, without bringing it to front. */
+    public void refreshStack() {
+        if (null == mStackedCard)
+            return;
+        List<NotificationData> remaining =
+                getDismissibleNotifications(NotificationController.getInstance());
+        if (remaining.isEmpty()) {
+            removeStack();
+            return;
+        }
+        NotificationData latest = remaining.get(0);
+        for (NotificationData data : remaining) {
+            if (data.postedTime > latest.postedTime)
+                latest = data;
+        }
+        mStackedCard.setViews(getViews(latest, remaining.size() > 1));
     }
 
     private PendingIntent getNotificationsPendingListIntent() {

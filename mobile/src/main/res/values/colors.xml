@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The same as in ui/theme/Color.kt, for the system dialogs and while the app starts. -->
 <resources>
-    <color name="colorPrimary">#C31B2F</color>
-    <color name="colorPrimaryDark">#732029</color>
-    <color name="colorAccent">#FF4081</color>
+    <color name="colorPrimary">#B8152A</color>
+    <color name="colorSurface">#FBF8F8</color>
+    <color name="colorDialog">#EAE7E6</color>
+    <bool name="isLight">true</bool>
 </resources>

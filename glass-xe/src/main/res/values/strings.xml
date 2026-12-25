@@ -1,55 +1,97 @@
 <resources>
     <!-- General -->
     <string name="app_name">AnotherGlass</string>
+    <string name="nav_icon_content_description">Next turn</string>
+    <string name="map_content_description">Map</string>
 
-    <!-- Host live card service -->
-    <string name="title_activity_card_service">AnotherGlass LiveCard</string>
-    <string name="action_stop">Stop</string>
-    <string name="title_updating">Updating…</string>
-    <string name="title_connecting">Connecting…</string>
-    <string name="title_network_error">Network error</string>
-    <string name="tap_to_retry">Tap to retry</string>
-    <string name="msg_waiting_for_connection">Waiting for connection</string>
-    <string name="msg_connecting_to_s">Connecting to %s…</string>
-    <string name="msg_connected_to_s">Connected to %s</string>
-    <string name="msg_disconnected">Disconnected</string>
-    <string name="msg_failed_to_connect">Failed to connect</string>
-    <string name="msg_connection_error_s">Error occurred:\n%s\nTap to retry</string>
+    <!-- Commands for the phone -->
+    <string name="voice_not_connected">Not connected to your phone</string>
+    <string name="voice_listening">What should your phone do?</string>
+    <string name="voice_listening_hint">Tap when you are done</string>
+    <string name="voice_sent">Sent: %1$s</string>
+    <string name="voice_not_recognized">Didn\'t catch that</string>
+
+    <!-- Assistant -->
+    <string name="assistant_opening">Opening the assistant…</string>
+    <string name="assistant_not_worn">Put Glass on to talk to the assistant</string>
+    <string name="assistant_busy">Your phone is busy, try again</string>
+    <string name="assistant_in_call">Not available during a phone call</string>
+    <string name="assistant_not_connected">Your phone didn\'t connect its sound to Glass</string>
+    <string name="assistant_listening">Go ahead, ask</string>
+    <string name="assistant_reply_hint">Tap to reply</string>
+    <string name="assistant_answer_title">Assistant</string>
+    <string name="assistant_reconnecting">Reconnecting to your phone…</string>
+    <string name="assistant_reconnected">Reconnected, ask again</string>
+
+    <!-- Timer -->
+    <string name="title_timer">Timer</string>
+    <string name="timer_of">%1$s timer</string>
+    <string name="timer_paused">Paused</string>
+    <string name="timer_done">Time\'s up</string>
+    <string name="timer_done_hint">%1$s timer. Tap to stop.</string>
+    <string name="timer_none">No timer is running</string>
+    <string name="timer_tap_to_start">Tap to start</string>
+    <string name="timer_pause">Pause</string>
+    <string name="timer_resume">Resume</string>
+    <string name="timer_add">Add a minute</string>
+    <string name="timer_cancel">Cancel timer</string>
+    <plurals name="timer_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+
+    <!-- Calendar -->
+    <string name="title_calendar">Calendar</string>
+    <string name="agenda_loading">Asking your phone…</string>
+    <string name="agenda_no_answer">Your phone didn\'t answer</string>
+    <string name="agenda_empty">Nothing planned for the next 7 days</string>
+    <string name="agenda_disabled">Turn on Calendar in the phone app</string>
+
+    <!-- Connection to the phone -->
+    <string name="title_activity_card_service">AnotherGlass</string>
+    <string name="action_disconnect">Disconnect</string>
+    <string name="action_hide">Hide</string>
+    <string name="status_connecting">Connecting…</string>
+    <string name="status_connecting_hint">Turn on AnotherGlass on your phone</string>
+    <string name="status_connected">Connected</string>
+    <string name="msg_disconnected">Disconnected from your phone</string>
+    <string name="msg_phone_not_found">Can\'t find your phone</string>
 
     <!-- Start activity / connection selection -->
-    <string name="title_activity_start">AnotherGlass</string>
-    <string name="tap_to_start">Tap to start service</string>
+    <string name="title_activity_start">Connect to phone</string>
     <string name="title_connection_bluetooth">Bluetooth</string>
+    <string name="subtitle_connection_bluetooth">Tap to connect</string>
     <string name="title_connection_wifi">Wi-Fi</string>
-    <string name="subtitle_connection_wifi">Gateway IP</string>
-    <string name="title_connection_barcode">Scan Barcode</string>
-    <string name="subtitle_connection_barcode">Read server IP from QR code</string>
+    <string name="subtitle_connection_wifi">Over the hotspot of your phone</string>
+    <string name="title_connection_barcode">Scan QR code</string>
+    <string name="subtitle_connection_barcode">From the phone app</string>
     <string name="subtitle_connection_last_scanned">Last scanned</string>
 
     <!-- Barcode scanner -->
-    <string name="title_activity_barcode_scanner">Barcode Scanner</string>
-    <string name="msg_barcode_scan_hint">Align QR code with server IP</string>
-    <string name="msg_invalid_barcode">Invalid barcode format</string>
-    <string name="msg_camera_unavailable">Camera unavailable</string>
+    <string name="title_activity_barcode_scanner">QR code scanner</string>
+    <string name="msg_barcode_scan_hint">Look at the QR code in the phone app</string>
+    <string name="msg_invalid_barcode">This is not a QR code of the phone app</string>
+    <string name="msg_camera_unavailable">The camera is not available</string>
 
     <!-- WiFi -->
-    <string name="title_activity_wi_fi">WiFi Connect</string>
+    <string name="msg_wifi_connecting">Connecting to %s…</string>
+    <string name="msg_wifi_connected">Connected to %s</string>
+    <string name="msg_wifi_not_found">Can\'t find %s. Glass only sees 2.4 GHz networks.</string>
+    <string name="msg_wifi_wrong_password">Wrong password for %s</string>
+    <string name="msg_wifi_unsupported">Glass does not support the security of %s</string>
+    <string name="msg_wifi_timeout">Could not connect to %s</string>
+    <string name="title_activity_wi_fi">Wi-Fi</string>
 
     <!-- Notifications -->
     <string name="title_activity_notifications">Notifications</string>
+    <string name="notification_photo">Photo</string>
 
     <!-- Media playback -->
-    <string name="title_activity_media_playback">Media Playback</string>
-    <string name="media_no_playback">No media playing</string>
-    <string name="media_prev_title">Previous Track</string>
-    <string name="media_prev_hint">Tap to go to previous</string>
-    <string name="media_next_title">Next Track</string>
-    <string name="media_next_hint">Tap to skip next</string>
-    <string name="media_center_hint">Tap: play/pause  |  Double tap: next</string>
-    <string name="media_state_playing">▶ Playing</string>
-    <string name="media_state_paused">⏸ Paused</string>
-    <string name="media_state_buffering">⏳ Buffering</string>
-    <string name="media_state_stopped">⏹ Stopped</string>
-    <string name="media_state_none">No media</string>
-    <string name="media_artwork_content_description">Media artwork</string>
+    <string name="title_activity_media_playback">Music</string>
+    <string name="media_no_playback">Nothing is playing</string>
+    <string name="media_previous">Previous</string>
+    <string name="media_next">Next</string>
+    <string name="media_tap_to_pause">Tap to pause</string>
+    <string name="media_tap_to_play">Tap to play</string>
+    <string name="media_artwork_content_description">Artwork</string>
 </resources>

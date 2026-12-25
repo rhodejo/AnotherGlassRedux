@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same ids as in layout_navigation_card. The size of the map is 640x360 px, as the screen. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background">
+
+    <ImageView
+        android:id="@+id/map_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@string/map_content_description"
+        android:scaleType="fitCenter" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#E6000000"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="12px"
+        android:paddingEnd="24px"
+        android:paddingStart="24px"
+        android:paddingTop="12px">
+
+        <ImageView
+            android:id="@+id/nav_icon"
+            android:layout_width="84px"
+            android:layout_height="84px"
+            android:layout_marginEnd="20px"
+            android:contentDescription="@string/nav_icon_content_description"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_navigation_large" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/nav_maneuver"
+                style="@style/Text"
+                android:singleLine="true"
+                android:textSize="42px"
+                tools:text="0.2 mi" />
+
+            <TextView
+                android:id="@+id/nav_road"
+                style="@style/Text"
+                android:layout_marginTop="4px"
+                android:singleLine="true"
+                android:textSize="30px"
+                tools:text="Turn right onto Main St" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/nav_eta"
+        style="@style/Text.Footnote"
+        android:layout_width="wrap_content"
+        android:layout_gravity="bottom|start"
+        android:background="#E6000000"
+        android:maxWidth="375px"
+        android:paddingBottom="8px"
+        android:paddingEnd="18px"
+        android:paddingStart="24px"
+        android:paddingTop="8px"
+        android:textColor="@color/text_primary"
+        tools:text="12 min · 3.4 mi" />
+</FrameLayout>
