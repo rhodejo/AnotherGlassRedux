@@ -151,6 +151,8 @@ fun MainScreen(
             SettingsGroup(stringResource(R.string.group_voice)) {
                 VoiceNavigationToggle()
                 AssistantReaderToggle()
+                CallsToggle()
+                TextsToggle()
                 // read again when the dialog closes
                 val hasKey = remember(dialog) { Settings(context).youTubeApiKey.isNotEmpty() }
                 ActionRow(

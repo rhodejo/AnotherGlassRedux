@@ -41,6 +41,8 @@ public class NotificationData implements Serializable {
     public BinaryData icon;
     public BinaryData image;
     public DeliveryMode deliveryMode;
+    /** The app takes an answer in its notification */
+    public boolean canReply;
 
     // MessagingStyle / Conversation data
     public String conversationTitle;

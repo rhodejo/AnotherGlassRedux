@@ -14,6 +14,20 @@ sealed interface VoiceCommand {
     /** Without saying how long */
     data object PickTimer : VoiceCommand
     data object ShowAgenda : VoiceCommand
+    data object ShowContacts : VoiceCommand
+    /** [who] is a name or a number, empty if it wasn't said */
+    data class Call(val who: String) : VoiceCommand {
+        override fun toString() = "Call" // names don't belong in the log
+    }
+    /**
+     * [request] starts with a name, and the message can follow. Only the contacts tell where the
+     * name ends, unless it [isOnlyName]: then the message is known, or has to be asked for.
+     */
+    data class SendText(
+        val request: String, val isOnlyName: Boolean = false, val message: String? = null
+    ) : VoiceCommand {
+        override fun toString() = "SendText"
+    }
 
     companion object {
         private val PLAY_PREFIXES = listOf(
@@ -47,6 +61,21 @@ sealed interface VoiceCommand {
         private val CANCEL_TIMER = Regex("(stop|cancel|end|clear|delete|remove|turn off) .*\\btimers?\\b.*")
         private const val MAX_TIMER_MS = 24 * 60 * 60 * 1000L
 
+        private val CALL = Regex("(?:please )?(?:(?:make a |place a )?(?:phone )?call(?: to)?|dial)(?: (.+))?", RegexOption.IGNORE_CASE)
+        private val GIVE_A_CALL = Regex("give (.+) a (?:call|ring)", RegexOption.IGNORE_CASE)
+        private val TEXT = Regex(
+            "(?:please )?(?:(?:send|write) (?:a |an )?(?:text message|text|message|sms)(?: to)?|text|message)(?: (.+))?",
+            RegexOption.IGNORE_CASE
+        )
+        private val SEND_SOMEBODY = Regex(
+            "(?:send|write) (.+?) (?:a |an )(?:text message|text|message|sms)(?:(?: saying| that says| and say|:)? (.+))?",
+            RegexOption.IGNORE_CASE
+        )
+
+        private val CONTACTS = Regex(
+            "(?:show |open )?(?:me )?(?:my |the )?(?:(?:starred |favou?rite )?(?:contacts|people)|favou?rites)", RegexOption.IGNORE_CASE
+        )
+
         private val AGENDA = Regex(
             ".*\\b(calendar|agenda|schedule)\\b.*|what('s| is) next|" +
                     "(what('s| is) (planned|happening|on)( for)?|what do i have( planned| going on)?( for)?) " +
@@ -62,6 +91,7 @@ sealed interface VoiceCommand {
             if (STOP_NAVIGATION.matches(lower)) return StopNavigation
             if (lower in ASSISTANT_NAMES || ASSISTANT.matches(lower) || GOOGLE.matches(lower))
                 return TalkToAssistant
+            people(text)?.let { return it }
             // before songs, "play music" and "play the song" just resume
             media(lower)?.let { return Media(it) }
             // "play the timer song" and "navigate to the calendar shop" are something else
@@ -71,6 +101,17 @@ sealed interface VoiceCommand {
             }
             after(PLAY_PREFIXES, lower, text)?.let { return PlaySong(it) }
             return Navigate(after(NAVIGATE_PREFIXES, lower, text) ?: text)
+        }
+
+        private fun people(text: String): VoiceCommand? {
+            if (CONTACTS.matches(text)) return ShowContacts
+            GIVE_A_CALL.matchEntire(text)?.let { return Call(it.groupValues[1].trim()) }
+            CALL.matchEntire(text)?.let { return Call(it.groupValues[1].trim()) }
+            TEXT.matchEntire(text)?.let { return SendText(it.groupValues[1].trim()) }
+            SEND_SOMEBODY.matchEntire(text)?.let {
+                return SendText(it.groupValues[1].trim(), true, it.groupValues[2].trim().ifEmpty { null })
+            }
+            return null
         }
 
         private fun timer(lower: String): VoiceCommand =

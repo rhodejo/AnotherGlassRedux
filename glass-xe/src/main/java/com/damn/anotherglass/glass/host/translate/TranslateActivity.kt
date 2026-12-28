@@ -17,6 +17,7 @@ import android.view.WindowManager
 import android.widget.ImageView
 import android.widget.TextView
 import com.damn.anotherglass.glass.host.R
+import com.damn.anotherglass.glass.host.Uninterrupted
 import com.damn.anotherglass.glass.host.voice.StatusOverlay
 import com.damn.anotherglass.glass.host.voice.VoiceLink
 import com.damn.anotherglass.shared.rpc.RPCMessage
@@ -366,13 +367,13 @@ class TranslateActivity : Activity(), SurfaceHolder.Callback {
     override fun onResume() {
         super.onResume()
         isResumed = true
-        isShown = true
+        Uninterrupted.isShown = true
         startCamera()
     }
 
     override fun onPause() {
         isResumed = false
-        isShown = false
+        Uninterrupted.isShown = false
         camera.close() // others need it, such as the camera button
         super.onPause()
     }
@@ -430,11 +431,6 @@ class TranslateActivity : Activity(), SurfaceHolder.Callback {
         private const val UNUSED_MS = 3 * 60_000L
         private const val CAMERA_ATTEMPTS = 3 // each can take a second
         private const val CAMERA_RETRY_MS = 700L
-
-        /** Cards that can wait must not come up now: that would close the camera. */
-        @JvmStatic
-        var isShown = false
-            private set
 
         internal var listener: ((TranslationData) -> Unit)? = null
 

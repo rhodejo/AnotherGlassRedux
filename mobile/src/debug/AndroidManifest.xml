@@ -49,6 +49,10 @@
             android:exported="true"
             android:permission="android.permission.DUMP" />
         <receiver
+            android:name=".debug.ReplyProbeReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+        <receiver
             android:name=".debug.ScoProbeReceiver"
             android:exported="true"
             android:permission="android.permission.DUMP" />

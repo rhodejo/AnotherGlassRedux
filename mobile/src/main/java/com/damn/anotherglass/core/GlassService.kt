@@ -23,6 +23,7 @@ import com.damn.anotherglass.extensions.media.MediaExtension
 import com.damn.anotherglass.extensions.assistant.AssistantSession
 import com.damn.anotherglass.extensions.assistant.SoundMonitor
 import com.damn.anotherglass.extensions.calendar.CalendarExtension
+import com.damn.anotherglass.extensions.contacts.ContactsExtension
 import com.damn.anotherglass.extensions.navigation.NavigationExtension
 import com.damn.anotherglass.extensions.notifications.NotificationExtension
 import com.damn.anotherglass.extensions.notifications.NotificationService
@@ -37,6 +38,9 @@ import com.damn.anotherglass.shared.media.MediaCommandData
 import com.damn.anotherglass.shared.media.MediaStateData
 import com.damn.anotherglass.shared.calendar.AgendaRequestData
 import com.damn.anotherglass.shared.calendar.CalendarAPI
+import com.damn.anotherglass.shared.contacts.ContactsAPI
+import com.damn.anotherglass.shared.contacts.ContactsRequestData
+import com.damn.anotherglass.shared.contacts.OutgoingAnswerData
 import com.damn.anotherglass.shared.translate.TranslateAPI
 import com.damn.anotherglass.shared.translate.TranslateFrameData
 import com.damn.anotherglass.shared.voice.AssistantSessionData
@@ -45,6 +49,7 @@ import com.damn.anotherglass.shared.voice.VoiceAudioData
 import com.damn.anotherglass.shared.voice.VoiceCommandData
 import com.damn.anotherglass.shared.notifications.NotificationData
 import com.damn.anotherglass.shared.notifications.NotificationDismissData
+import com.damn.anotherglass.shared.notifications.NotificationReplyData
 import com.damn.anotherglass.shared.notifications.NotificationsAPI
 import com.damn.anotherglass.shared.rpc.IRPCHost
 import com.damn.anotherglass.shared.rpc.RPCMessage
@@ -89,6 +94,7 @@ class GlassService
     private lateinit var mSound: SoundMonitor
     private lateinit var mCalendar: CalendarExtension
     private lateinit var mTranslate: TranslateExtension
+    private lateinit var mContacts: ContactsExtension
 
     // connected device info
     private val mDeviceName = MutableStateFlow("")
@@ -161,10 +167,18 @@ class GlassService
                         val payload = data.payload
                         if (payload is NotificationDismissData) {
                             NotificationService.dismiss(payload.key)
+                        } else if (payload is NotificationReplyData) {
+                            mContacts.onReply(payload)
                         }
                     }
 
                     CalendarAPI.ID -> if (data.payload is AgendaRequestData) sendAgenda(false)
+
+                    ContactsAPI.ID -> {
+                        val payload = data.payload
+                        if (payload is OutgoingAnswerData) mContacts.onAnswer(payload)
+                        else if (payload is ContactsRequestData) mContacts.showStarred()
+                    }
 
                     TranslateAPI.ID -> {
                         val payload = data.payload
@@ -222,6 +236,7 @@ class GlassService
         mSound = SoundMonitor(this)
         mCalendar = CalendarExtension(this, lifecycleScope)
         mTranslate = TranslateExtension(this, lifecycleScope)
+        mContacts = ContactsExtension(this, lifecycleScope)
         mGPS = GPSExtension(this)
         mMedia = MediaExtension(this) { mediaState ->
             mMediaState.value = mediaState
@@ -303,6 +318,9 @@ class GlassService
 
     val connectedDevice: StateFlow<ConnectedDevice?>
         get() = mConnectedDevice
+
+    val contacts: ContactsExtension
+        get() = mContacts
 
     val settings: Settings
         get() = mSettings

@@ -11,6 +11,7 @@ import android.graphics.Shader
 import android.hardware.Camera
 import android.util.Log
 import com.damn.anotherglass.glass.host.calendar.AgendaActivity
+import com.damn.anotherglass.glass.host.contacts.OutgoingActivity
 import com.damn.anotherglass.glass.host.media.MediaCardController
 import com.damn.anotherglass.glass.host.media.MediaPlaybackActivity
 import com.damn.anotherglass.glass.host.navigation.NavigationCardController
@@ -24,6 +25,7 @@ import com.damn.anotherglass.glass.host.voice.StatusOverlay
 import com.damn.anotherglass.shared.BinaryData
 import com.damn.anotherglass.shared.calendar.AgendaData
 import com.damn.anotherglass.shared.calendar.AgendaEvent
+import com.damn.anotherglass.shared.contacts.OutgoingData
 import com.damn.anotherglass.shared.gps.MapImage
 import com.damn.anotherglass.shared.media.MediaStateData
 import com.damn.anotherglass.shared.navigation.NavigationData
@@ -79,6 +81,14 @@ class ScreenProbeService : HostService() {
                 startActivity(newTask(NotificationDetailActivity::class.java)
                     .putExtra(NotificationDetailActivity.EXTRA_ID, NotificationId(message())))
             }
+            "call" -> OutgoingActivity.start(this, outgoing(OutgoingData.Kind.Call, null, "Alice" to "Mobile"))
+            "call_who" -> OutgoingActivity.start(this, outgoing(OutgoingData.Kind.Call, null, "John Doe" to "Mobile", "John Smith" to "Work"))
+            "contacts" -> OutgoingActivity.start(this, outgoing(OutgoingData.Kind.Any, null, "Alice" to "", "Bob Miller" to "", "Mom" to "").also {
+                it.pick = true
+                it.options[0].photo = picture(96, 96)
+            })
+            "text" -> OutgoingActivity.start(this, outgoing(OutgoingData.Kind.Text,
+                "I'm running late, please start without me", "Alice" to "Mobile"))
             "answer" -> assistant.onAnswer(AssistantAnswerData(ANSWER, true, false))
             "agenda" -> AgendaActivity.onAgenda(this, agenda(true, listOf(
                 event("Today", "9:00 AM – 10:00 AM", "Design review with the whole team", "Room 4", 0x4285F4),
@@ -128,6 +138,15 @@ class ScreenProbeService : HostService() {
         artwork = picture(300, 300)
     )
 
+    /** Its id is unknown to the phone, so nobody gets called. */
+    private fun outgoing(kind: OutgoingData.Kind, text: String?, vararg options: Pair<String, String>) =
+        OutgoingData().also {
+            it.id = -1
+            it.kind = kind
+            it.text = text
+            it.options = options.map { (name, label) -> OutgoingData.Option(name, label) }
+        }
+
     private fun directions() = NavigationData().apply {
         isNavigating = true
         maneuver = "0.2 mi"
@@ -155,6 +174,8 @@ class ScreenProbeService : HostService() {
         packageName = "com.example"
         appName = "Messages"
         title = "Alice"
+        key = "probe" // not on the phone, so nobody gets a reply
+        canReply = true
         text = "Are you free for dinner tonight? There is a new place around the corner."
         postedTime = System.currentTimeMillis()
         icon = picture(128, 128)

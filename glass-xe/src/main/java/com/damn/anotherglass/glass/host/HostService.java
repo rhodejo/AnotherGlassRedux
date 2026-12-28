@@ -18,6 +18,7 @@ import androidx.annotation.StringRes;
 
 import com.damn.anotherglass.glass.host.bluetooth.BluetoothClient;
 import com.damn.anotherglass.glass.host.calendar.AgendaActivity;
+import com.damn.anotherglass.glass.host.contacts.OutgoingActivity;
 import com.damn.anotherglass.glass.host.media.MediaCardController;
 import com.damn.anotherglass.glass.host.timer.TimerService;
 import com.damn.anotherglass.shared.rpc.IRPCClient;
@@ -36,6 +37,9 @@ import com.damn.anotherglass.glass.host.wifi.WiFiActivity;
 import com.damn.anotherglass.shared.BinaryData;
 import com.damn.anotherglass.shared.calendar.AgendaData;
 import com.damn.anotherglass.shared.calendar.CalendarAPI;
+import com.damn.anotherglass.shared.contacts.ContactsAPI;
+import com.damn.anotherglass.shared.contacts.OutgoingData;
+import com.damn.anotherglass.shared.contacts.OutgoingStatusData;
 import com.damn.anotherglass.shared.device.DeviceAPI;
 import com.damn.anotherglass.shared.timer.TimerAPI;
 import com.damn.anotherglass.shared.timer.TimerData;
@@ -276,6 +280,11 @@ public class HostService extends Service {
         } else if (CalendarAPI.ID.equals(data.service)) {
             if (data.type.equals(AgendaData.class.getName()))
                 AgendaActivity.onAgenda(this, (AgendaData) data.payload);
+        } else if (ContactsAPI.ID.equals(data.service)) {
+            if (data.type.equals(OutgoingData.class.getName()))
+                OutgoingActivity.start(this, (OutgoingData) data.payload);
+            else if (data.type.equals(OutgoingStatusData.class.getName()))
+                OutgoingActivity.onStatus((OutgoingStatusData) data.payload);
         } else if (TranslateAPI.ID.equals(data.service)) {
             if (data.type.equals(TranslationData.class.getName()))
                 TranslateActivity.onTranslation((TranslationData) data.payload);

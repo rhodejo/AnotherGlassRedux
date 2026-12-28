@@ -53,6 +53,11 @@
     <string name="summary_song_search_on">Ready, your YouTube key is added</string>
     <string name="summary_song_search_off">Needs a free YouTube key</string>
 
+    <string name="lbl_calls">Calls by voice</string>
+    <string name="summary_calls">Say \"call\" and a name from your contacts</string>
+    <string name="lbl_texts">Texts by voice</string>
+    <string name="summary_texts">Say \"text\", a name and the message. Sent as SMS once you confirm it on Glass</string>
+
     <string name="group_translate">Translate with the camera</string>
     <string name="lbl_translate_from">From</string>
     <string name="lbl_translate_to">To</string>
@@ -71,6 +76,26 @@
     <string name="notification_listener_service_message">To show notifications, music and directions on Glass, turn on AnotherGlass in the next screen.</string>
     <string name="msg_no_calendar_permission">Allow access to the calendar in the App info of AnotherGlass</string>
     <string name="msg_no_gps_permission">Allow access to the location in the App info of AnotherGlass</string>
+
+    <string name="msg_no_contacts_permission">Android didn\'t allow it. Open the App info of AnotherGlass, choose \"Allow restricted settings\" in its menu if it is there, then allow the permissions.</string>
+
+    <!-- Calls and messages, shown on Glass -->
+    <string name="contacts_disabled">Not turned on</string>
+    <string name="contacts_turn_on">In the phone app, turn on \"%1$s\".</string>
+    <string name="contacts_no_starred">No starred contacts</string>
+    <string name="contacts_no_starred_details">Star the people you call or text often in the Contacts app of your phone.</string>
+    <string name="contacts_say_who_call">Say \"call\" and a name.</string>
+    <string name="contacts_say_who_text">Say \"text\", a name and the message.</string>
+    <string name="contacts_not_found">Nobody found</string>
+    <string name="contacts_not_found_details">No contact with a phone number fits \"%1$s\".</string>
+    <string name="contacts_failed">Can\'t read your contacts</string>
+    <string name="contacts_failed_details">Check the permissions of AnotherGlass on the phone.</string>
+    <string name="contacts_too_late">That was too late, ask again</string>
+    <string name="contacts_not_sent">Your phone couldn\'t do that</string>
+    <string name="contacts_unknown">Your phone is still trying to send it</string>
+    <string name="contacts_reply_gone">The notification is gone, reply on the phone</string>
+    <string name="contacts_emergency_title">Use your phone</string>
+    <string name="contacts_emergency">Emergency calls only work on the phone itself</string>
 
     <!-- Glass WiFi and QR code -->
     <string name="msg_glass_wifi">Glass only works with 2.4 GHz networks.</string>

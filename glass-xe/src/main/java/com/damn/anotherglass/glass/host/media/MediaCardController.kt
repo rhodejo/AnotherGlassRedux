@@ -3,10 +3,10 @@ package com.damn.anotherglass.glass.host.media
 import android.app.PendingIntent
 import android.content.Intent
 import com.damn.anotherglass.glass.host.HostService
+import com.damn.anotherglass.glass.host.Uninterrupted
 import com.damn.anotherglass.shared.media.MediaStateData
 import com.damn.anotherglass.shared.media.MediaStateData.PlaybackStateValue
 import com.damn.glass.shared.media.MediaController.Companion.instance
-import com.damn.anotherglass.glass.host.translate.TranslateActivity
 import com.google.android.glass.timeline.LiveCard
 
 class MediaCardController(private val service: HostService) {
@@ -32,7 +32,7 @@ class MediaCardController(private val service: HostService) {
 
         if (!mediaCard!!.isPublished) {
             mediaCard!!.publish(
-                if (TranslateActivity.isShown) LiveCard.PublishMode.SILENT else LiveCard.PublishMode.REVEAL
+                if (Uninterrupted.isShown) LiveCard.PublishMode.SILENT else LiveCard.PublishMode.REVEAL
             )
         }
     }

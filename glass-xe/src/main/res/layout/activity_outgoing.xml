@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A call or a message before it is sent -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background"
+    android:orientation="vertical"
+    android:padding="@dimen/card_margin">
+
+    <TextView
+        android:id="@+id/outgoing_title"
+        style="@style/Text.Secondary"
+        android:singleLine="true"
+        tools:text="To Alice · Mobile" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="12px"
+        android:layout_weight="1"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/outgoing_photo"
+            android:layout_width="150px"
+            android:layout_height="150px"
+            android:layout_marginEnd="28px"
+            android:layout_marginTop="8px"
+            android:contentDescription="@null"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/outgoing_text"
+            style="@style/Text"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:lineSpacingMultiplier="1.1"
+            tools:text="I am running late, start without me" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/outgoing_hint"
+        style="@style/Text.Footnote"
+        android:layout_marginTop="8px"
+        tools:text="Tap to send, swipe to say it again" />
+</LinearLayout>

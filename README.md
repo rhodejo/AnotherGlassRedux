@@ -5,17 +5,18 @@
 
 Companion application to handle **Google Glass Explorer Edition** and **Google Glass Enterprise Edition** communication with a phone without the official "My Glass" application and related Google Services.
 
-This is a fork of [inckie/AnotherGlass](https://github.com/inckie/AnotherGlass) that adds navigation, voice commands, the phone's assistant, translation with the camera, an agenda and a timer for the Explorer Edition.
+This is a fork of [inckie/AnotherGlass](https://github.com/inckie/AnotherGlass) that adds navigation, voice commands, calls and texts, the phone's assistant, translation with the camera, an agenda and a timer for the Explorer Edition.
 
 | Feature | Explorer Edition | Enterprise Edition |
 | --- | --- | --- |
 | Notifications | Yes | Yes |
 | Photos and full messages in notifications | Yes | No |
-| Clear notifications on the phone from Glass | Yes | No |
+| Clear notifications on the phone from Glass, and reply to them | Yes | No |
 | Music controls | Yes | Yes |
 | Phone GPS on Glass, map of where you are | Yes | Yes |
 | Google Maps directions, with a moving map | Yes | No |
 | Voice commands for the phone | Yes | No |
+| Call and text your contacts by voice | Yes | No |
 | Talk to the phone's assistant (Gemini) | Yes | No |
 | Translate signs and menus with the camera | Yes | No |
 | Agenda from the calendar of the phone | Yes | No |
@@ -45,7 +46,7 @@ For the Explorer Edition, without building anything. You need:
 3. Download the `AnotherGlass-glass-explorer` file to the computer, and install it from the same folder:
 
 ```
-adb install -r AnotherGlass-glass-explorer-1.1.apk
+adb install -r AnotherGlass-glass-explorer-1.2.apk
 ```
 
 **Connect them**
@@ -117,6 +118,8 @@ Glass keeps trying for about 30 seconds, or longer if the phone is out of range.
 | `Calendar` | The agenda. Needs access to the calendar |
 | `Open apps by voice` | Lets voice commands open Maps and YouTube Music. Needs "display over other apps" |
 | `Assistant answers` | Answers of Gemini as text. Needs the accessibility service of AnotherGlass |
+| `Calls by voice` | Needs access to contacts and calls |
+| `Texts by voice` | Needs access to contacts and SMS |
 | `Play songs by name` | Finds songs for voice commands. Needs a YouTube API key |
 | `Translate with the camera` | The languages, and which ones to keep on the phone |
 | `Notification filters` | Which notifications go to Glass |
@@ -154,7 +157,7 @@ Maps are drawn on the phone from [OpenStreetMap](https://www.openstreetmap.org/c
 
 ## Voice commands (Explorer Edition)
 
-Glass only recognizes a fixed list of phrases after "ok glass", so the names of these commands come from that list. `Connect to phone` and `Show my calendar` are not on it: tap the clock, swipe to them and tap.
+Glass only recognizes a fixed list of phrases after "ok glass", so the names of these commands come from that list. `Connect to phone`, `Call or text someone` and `Show my calendar` are not on it: tap the clock, swipe to them and tap.
 
 Say "ok glass, make a request", and then:
 
@@ -163,6 +166,8 @@ Say "ok glass, make a request", and then:
 | "navigate to *(place)*", "take me to *(place)*" | Starts a route in Google Maps |
 | "play *(song or artist)*" | Finds it with the YouTube API and plays it in YouTube Music |
 | "play music", "pause", "next", "previous" | Controls the music |
+| "call *(name)*", "call *(name)* at work" | Calls a contact, see below |
+| "text *(name)* *(message)*" | Sends an SMS to a contact, see below |
 | "talk to assistant", "ask Gemini" | Opens the assistant, see below |
 | "set a timer for *(time)*", "cancel the timer" | Starts or stops the timer of Glass |
 | "what's on my calendar", "what's next" | Shows the agenda |
@@ -172,6 +177,20 @@ Anything else is taken as a place to navigate to. Tap when you have finished spe
 * Speech is sent over Bluetooth and recognized on the phone, so Glass needs no Wi-Fi. If the phone can't do that, Glass uses its own recognizer, which needs Wi-Fi.
 * Commands also work while the phone is locked. Google Maps only starts a route once the phone is unlocked.
 * Playing a song by its name needs a free API key of your own: create one in Google Cloud with YouTube Data API v3 enabled, then add it under `Play songs by name` in the phone application. It is stored only on that phone, and is not a part of the build.
+
+## Calls, texts and replies (Explorer Edition)
+
+The contacts of Glass itself came from servers that Google has closed. These use the contacts of the phone instead. Turn on `Calls by voice` and `Texts by voice` in the phone application first.
+
+* **Call:** say "ok glass, make a request", then "call" and a name. Glass shows who it is going to call, swipe down within 3 seconds to stop it. The sound is on Glass if it is worn, and paired with the phone as a headset. Otherwise it is on the phone.
+* **Text:** say "make a request", then for example "text Mom I'm running late". Glass shows the message, tap to send it or swipe forward to say it again. Without a message, Glass asks for it.
+* **Reply:** open a notification and tap it, then say your answer. This works with every application that takes a reply in its notification, and the reply goes out through that application. It needs none of the two settings.
+
+* **Starred contacts:** tap the clock and choose `Call or text someone`, or say "make a request", then "show my contacts". Swipe to somebody, tap, and choose between a call and a text. "Call" or "text" without a name shows them too. These are the contacts with a star on the phone, up to 20.
+
+If several contacts fit, swipe to the right one and tap. The contacts stay on the phone, Glass only gets the names that fit, and the number it calls. Texts are sent as SMS and not as RCS, and your carrier can charge for them. Emergency calls only work on the phone itself.
+
+If Android doesn't allow the permissions, open the App info of AnotherGlass, and choose "Allow restricted settings" in its menu.
 
 ## Assistant (Explorer Edition)
 
@@ -223,7 +242,7 @@ The events come from the calendars that are visible on the phone, without those 
 
 ## Notifications
 
-Notifications of the phone appear in the timeline of Glass. On the Explorer Edition they come with photos, tap one to read all of it and swipe to scroll. A tap or a swipe down then closes it, and clears it on the phone too.
+Notifications of the phone appear in the timeline of Glass. On the Explorer Edition they come with photos, tap one to read all of it and swipe to scroll. A swipe down then closes it, and clears it on the phone too. A tap replies if the application allows it, and closes it otherwise.
 
 ## Details
 

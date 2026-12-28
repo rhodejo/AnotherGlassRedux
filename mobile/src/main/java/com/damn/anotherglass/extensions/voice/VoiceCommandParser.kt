@@ -54,6 +54,9 @@ object VoiceCommandParser {
             VoiceCommand.CancelTimer -> sendTimer(service, TimerData.Action.Cancel)
             VoiceCommand.PickTimer -> sendTimer(service, TimerData.Action.Pick)
             VoiceCommand.ShowAgenda -> service.sendAgenda(true)
+            VoiceCommand.ShowContacts -> service.contacts.showStarred()
+            is VoiceCommand.Call -> service.contacts.call(command.who)
+            is VoiceCommand.SendText -> service.contacts.text(command)
             VoiceCommand.StopNavigation -> service.showOnGlass(
                 "Can't stop navigation", "Maps only lets you do that on the phone."
             )

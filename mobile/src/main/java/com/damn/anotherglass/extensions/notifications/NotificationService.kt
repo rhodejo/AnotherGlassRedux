@@ -1,7 +1,12 @@
 package com.damn.anotherglass.extensions.notifications
 
 import android.app.Notification
+import android.app.PendingIntent
+import android.app.RemoteInput
 import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
 import android.provider.Settings.Secure
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -45,6 +50,30 @@ class NotificationService : NotificationListenerService() {
         siblings.singleOrNull()?.takeIf { isGroupSummary(it) }?.let { cancelNotification(it.key) }
     }
 
+    private fun replyByKey(key: String, text: String): Boolean {
+        val target = activeNotifications.orEmpty().firstOrNull { it.key == key }
+        val action = target?.let { findReply(it.notification) }
+        if (action == null) {
+            log.w(TAG, "Can't reply, the notification is gone")
+            return false
+        }
+        val inputs = action.remoteInputs
+        val results = Bundle()
+        inputs.filter { it.allowFreeFormInput }.forEach { results.putCharSequence(it.resultKey, text) }
+        val intent = Intent().addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+        RemoteInput.addResultsToIntent(inputs, intent, results)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+            RemoteInput.setResultsSource(intent, RemoteInput.SOURCE_FREE_FORM_INPUT)
+        return try {
+            action.actionIntent.send(this, 0, intent)
+            log.i(TAG, "Replied with ${target.packageName}")
+            true
+        } catch (e: PendingIntent.CanceledException) {
+            log.w(TAG, "The app doesn't take the reply anymore")
+            false
+        }
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification) =
         emit(sbn, NotificationData.Action.Posted)
 
@@ -83,6 +112,16 @@ class NotificationService : NotificationListenerService() {
         fun dismiss(key: String) {
             instance?.dismissByKey(key)
         }
+
+        /** Answers as if it was typed into the notification. False if that is not possible anymore. */
+        fun reply(key: String?, text: String): Boolean =
+            key != null && instance?.replyByKey(key, text) == true
+
+        /** The one that takes any text, null if there is none. */
+        fun findReply(notification: Notification): Notification.Action? =
+            notification.actions.orEmpty().firstOrNull { action ->
+                action.actionIntent != null && action.remoteInputs.orEmpty().any { it.allowFreeFormInput }
+            }
 
         // https://stackoverflow.com/a/51724784
         fun isEnabled(context: Context): Boolean {

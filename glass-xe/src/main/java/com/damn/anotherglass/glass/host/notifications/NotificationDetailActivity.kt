@@ -1,6 +1,7 @@
 package com.damn.anotherglass.glass.host.notifications
 
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
@@ -18,6 +19,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.damn.anotherglass.glass.host.R
+import com.damn.anotherglass.glass.host.contacts.OutgoingActivity
 import com.damn.anotherglass.shared.BinaryData
 import com.damn.anotherglass.shared.notifications.NotificationData
 import com.damn.glass.shared.notifications.NotificationController
@@ -36,8 +38,9 @@ import kotlinx.coroutines.launch
 /**
  * Shows the full notification in a scrollable view: every message with its photo.
  *
- * Swipe on the touchpad to scroll. Tap or swipe down closes it and clears the notification,
- * on the phone too. It stays if the screen just turns off.
+ * Swipe on the touchpad to scroll. Tap to reply if the app takes one. Otherwise a tap closes it
+ * and clears the notification on the phone too, as swiping down always does. It stays if the
+ * screen just turns off.
  * The notification is looked up by id, so images never travel through the launching Intent.
  */
 class NotificationDetailActivity : Activity() {
@@ -76,7 +79,7 @@ class NotificationDetailActivity : Activity() {
             }
             setBaseListener { gesture ->
                 if (gesture == Gesture.TAP) {
-                    clearAndClose()
+                    if (!reply()) clearAndClose()
                     true
                 } else {
                     false
@@ -102,6 +105,24 @@ class NotificationDetailActivity : Activity() {
         finish()
     }
 
+    /** False if the app doesn't take an answer in its notification. */
+    private fun reply(): Boolean {
+        val data = notificationId?.let { NotificationController.instance.find(it) } ?: return false
+        val key = data.key
+        if (!data.canReply || key == null) return false
+        (getSystemService(AUDIO_SERVICE) as? AudioManager)?.playSoundEffect(Sounds.TAP)
+        startActivityForResult(
+            OutgoingActivity.reply(this, key, NotificationViewBuilder.header(data).orEmpty()), REQUEST_REPLY
+        )
+        return true
+    }
+
+    // the app that got the reply clears or updates its notification
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_REPLY && resultCode == RESULT_OK) finish()
+    }
+
     override fun onDestroy() {
         scope.cancel()
         super.onDestroy()
@@ -122,7 +143,10 @@ class NotificationDetailActivity : Activity() {
         }
         if (messages.isEmpty()) addText(data.text)
         addPhoto(data.image)
-        addText(data.appName, R.dimen.text_footnote, R.color.text_secondary)
+        addText(
+            if (data.canReply) getString(R.string.notification_reply_hint, data.appName) else data.appName,
+            R.dimen.text_footnote, R.color.text_secondary
+        )
     }
 
     /** The icon, and the title next to it. */
@@ -178,6 +202,7 @@ class NotificationDetailActivity : Activity() {
         private const val ICON_SIZE = 90
         private const val HEADER_ICON_SIZE = 64
         private const val PHOTO_HEIGHT = 320
+        private const val REQUEST_REPLY = 1
         const val EXTRA_ID = "notification_id"
     }
 }

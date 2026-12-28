@@ -53,6 +53,14 @@ class Settings(context: Context) {
         get() = preferences.getBoolean(CALENDAR_ENABLED, false)
         set(enabled) = preferences.edit { putBoolean(CALENDAR_ENABLED, enabled) }
 
+    var isCallsEnabled: Boolean
+        get() = preferences.getBoolean(CALLS_ENABLED, false)
+        set(enabled) = preferences.edit { putBoolean(CALLS_ENABLED, enabled) }
+
+    var isTextsEnabled: Boolean
+        get() = preferences.getBoolean(TEXTS_ENABLED, false)
+        set(enabled) = preferences.edit { putBoolean(TEXTS_ENABLED, enabled) }
+
     var isMediaNotificationsIgnored: Boolean
         get() = preferences.getBoolean(IGNORE_MEDIA_NOTIFICATIONS, true)
         set(enabled) = preferences.edit { putBoolean(IGNORE_MEDIA_NOTIFICATIONS, enabled) }
@@ -84,6 +92,8 @@ class Settings(context: Context) {
         const val NOTIFICATIONS_ENABLED = "notifications_enabled"
         const val IGNORE_MEDIA_NOTIFICATIONS = "ignore_media_notifications"
         const val CALENDAR_ENABLED = "calendar_enabled"
+        const val CALLS_ENABLED = "calls_enabled"
+        const val TEXTS_ENABLED = "texts_enabled"
         const val HOST_MODE = "host_mode"
         const val YOUTUBE_API_KEY = "youtube_api_key"
         const val TRANSLATE_FROM = "translate_from"

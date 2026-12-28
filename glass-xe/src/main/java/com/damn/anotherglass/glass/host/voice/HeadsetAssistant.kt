@@ -205,12 +205,12 @@ object HeadsetAssistant {
         isPressing = false
     }
 
-    private fun isInCall(context: Context): Boolean = // sticky
+    internal fun isInCall(context: Context): Boolean = // sticky
         context.registerReceiver(null, IntentFilter(ACTION_CALL_STATE))
             ?.getBooleanExtra(EXTRA_IN_CALL, false) ?: false
 
     // sticky, worn if Glass doesn't detect it
-    private fun isWorn(context: Context): Boolean =
+    internal fun isWorn(context: Context): Boolean =
         context.registerReceiver(null, IntentFilter(ACTION_ON_HEAD))
             ?.getBooleanExtra(EXTRA_ON_HEAD, true) ?: true
 }

@@ -51,6 +51,7 @@ object Converter {
 
         val notification = sbn.notification
         val extras = notification.extras
+        data.canReply = NotificationService.findReply(notification) != null
 
         data.title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
         data.text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()

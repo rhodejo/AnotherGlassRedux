@@ -1,11 +1,14 @@
 package com.damn.anotherglass.extensions.voice
 
+import com.damn.anotherglass.extensions.voice.VoiceCommand.Call
 import com.damn.anotherglass.extensions.voice.VoiceCommand.CancelTimer
 import com.damn.anotherglass.extensions.voice.VoiceCommand.Media
 import com.damn.anotherglass.extensions.voice.VoiceCommand.Navigate
 import com.damn.anotherglass.extensions.voice.VoiceCommand.PickTimer
 import com.damn.anotherglass.extensions.voice.VoiceCommand.PlaySong
+import com.damn.anotherglass.extensions.voice.VoiceCommand.SendText
 import com.damn.anotherglass.extensions.voice.VoiceCommand.ShowAgenda
+import com.damn.anotherglass.extensions.voice.VoiceCommand.ShowContacts
 import com.damn.anotherglass.extensions.voice.VoiceCommand.StartTimer
 import com.damn.anotherglass.extensions.voice.VoiceCommand.StopNavigation
 import com.damn.anotherglass.extensions.voice.VoiceCommand.TalkToAssistant
@@ -84,6 +87,36 @@ class VoiceCommandTest {
         )
         check(Navigate("the calendar shop"), "take me to the calendar shop")
         check(Media(Command.Next), "next")
+    }
+
+    @Test
+    fun calls() {
+        check(Call("Mom"), "call Mom", "Call Mom", "make a call to Mom", "make a phone call to Mom", "give Mom a call", "dial Mom")
+        check(Call("John Smith at work"), "call John Smith at work")
+        check(Call("555 0100"), "call 555 0100")
+        check(Call(""), "call", "make a call")
+        // not a call
+        check(Navigate("Callaway Gardens"), "Callaway Gardens")
+        check(PlaySong("Call Me Maybe"), "play Call Me Maybe")
+        check(Navigate("Call Center"), "navigate to Call Center")
+    }
+
+    @Test
+    fun contacts() {
+        check(ShowContacts, "show my contacts", "contacts", "my favorites", "favourites", "show me my starred contacts", "favorite people")
+        check(PlaySong("favorites"), "play favorites")
+        check(Navigate("People's Park"), "People's Park")
+    }
+
+    @Test
+    fun texts() {
+        check(SendText("Mom I'm running late"), "text Mom I'm running late", "send a text to Mom I'm running late", "message Mom I'm running late")
+        check(SendText("Mom"), "text Mom", "send a message to Mom", "send a text message to Mom")
+        check(SendText("Mom", true, "I'm running late"), "send Mom a text saying I'm running late", "send Mom a message I'm running late")
+        check(SendText("John Smith", true), "send John Smith a message")
+        check(SendText(""), "text", "send a message")
+        check(Navigate("Texas Roadhouse"), "Texas Roadhouse")
+        check(Navigate("send it"), "send it")
     }
 
     @Test

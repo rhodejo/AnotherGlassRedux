@@ -161,6 +161,24 @@
                 android:resource="@xml/voice_trigger_translate" />
         </activity>
         <activity
+            android:name=".contacts.ContactsActivity"
+            android:icon="@drawable/ic_contacts"
+            android:label="@string/title_contacts">
+            <intent-filter>
+                <action android:name="com.google.android.glass.action.VOICE_TRIGGER" />
+            </intent-filter>
+
+            <meta-data
+                android:name="com.google.android.glass.VoiceTrigger"
+                android:resource="@xml/voice_trigger_contacts" />
+        </activity>
+        <activity
+            android:name=".contacts.OutgoingActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:icon="@drawable/ic_phone"
+            android:label="@string/title_outgoing" />
+        <activity
             android:name=".timer.TimerMenuActivity"
             android:exported="false"
             android:theme="@style/MenuTheme" />

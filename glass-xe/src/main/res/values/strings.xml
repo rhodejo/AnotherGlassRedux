@@ -47,6 +47,29 @@
     <string name="agenda_empty">Nothing planned for the next 7 days</string>
     <string name="agenda_disabled">Turn on Calendar in the phone app</string>
 
+    <!-- Calls, messages and replies -->
+    <string name="title_outgoing">Calls and messages</string>
+    <string name="outgoing_who">Who? %1$d of %2$d</string>
+    <string name="title_contacts">Contacts</string>
+    <string name="outgoing_who_single">Who?</string>
+    <string name="outgoing_call">Call</string>
+    <string name="outgoing_text">Send a text</string>
+    <string name="outgoing_swipe_to_text">Tap to call, swipe to text</string>
+    <string name="outgoing_swipe_to_call">Tap to text, swipe to call</string>
+    <string name="outgoing_tap_to_call">Tap to call, swipe for others</string>
+    <string name="outgoing_tap_to_text">Tap to choose, swipe for others</string>
+    <string name="outgoing_calling">Calling</string>
+    <string name="outgoing_cancel_hint">Swipe down to cancel</string>
+    <string name="outgoing_to">To %1$s</string>
+    <string name="outgoing_say_message">Say your message</string>
+    <string name="outgoing_send_hint">Tap to send, swipe forward to say it again</string>
+    <string name="outgoing_again_hint">Tap to say it again, swipe down to cancel</string>
+    <string name="outgoing_sending">Sending…</string>
+    <string name="outgoing_sent">Sent</string>
+    <string name="outgoing_no_call">Your phone didn\'t start the call</string>
+    <string name="outgoing_not_sent">Nothing was sent</string>
+    <string name="outgoing_no_speech">Your phone can\'t recognize speech</string>
+
     <!-- Translation with the camera -->
     <string name="title_translate">Translate</string>
     <string name="translate_hint">Swipe to zoom, tap to hold the picture</string>
@@ -105,6 +128,8 @@
     <!-- Notifications -->
     <string name="title_activity_notifications">Notifications</string>
     <string name="notification_photo">Photo</string>
+    <!-- %1$s is the name of the app -->
+    <string name="notification_reply_hint">%1$s. Tap to reply, swipe down to clear</string>
 
     <!-- Media playback -->
     <string name="title_activity_media_playback">Music</string>

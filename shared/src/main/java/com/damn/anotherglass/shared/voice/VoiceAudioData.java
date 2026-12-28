@@ -15,6 +15,8 @@ public class VoiceAudioData implements Serializable {
     public boolean last;
     /** The wearer changed their mind, ignore the whole session */
     public boolean cancelled;
+    /** Only wanted as text, it is a message and not a command. The same for the whole session */
+    public boolean dictation;
 
     public VoiceAudioData() {
     }

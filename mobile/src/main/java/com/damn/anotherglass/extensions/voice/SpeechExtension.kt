@@ -54,7 +54,7 @@ class SpeechExtension(private val service: GlassService) {
                 reply(State.Unsupported, null)
                 return
             }
-            session = Session(data.session).also { it.start() }
+            session = Session(data.session, data.dictation).also { it.start() }
         }
         val current = session ?: return // already finished
         if (data.cancelled) return stop()
@@ -76,11 +76,12 @@ class SpeechExtension(private val service: GlassService) {
         stop()
         log.i(TAG, "Finished: $state")
         reply(state, text)
-        if (state == State.Done) VoiceCommandParser.handle(service, text)
+        // a message is confirmed on Glass first, it comes back from there
+        if (state == State.Done && !finished.isDictation) VoiceCommandParser.handle(service, text)
     }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private inner class Session(private val id: Int) : RecognitionListener {
+    private inner class Session(private val id: Int, val isDictation: Boolean) : RecognitionListener {
 
         val audio = Channel<ByteArray>(Channel.UNLIMITED)
 
@@ -116,9 +117,12 @@ class SpeechExtension(private val service: GlassService) {
                 .putExtra(
                     RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, VoiceAudioData.SAMPLE_RATE
                 )
+            if (isDictation) intent.putExtra(
+                RecognizerIntent.EXTRA_ENABLE_FORMATTING, RecognizerIntent.FORMATTING_OPTIMIZE_QUALITY
+            )
             recognizer.setRecognitionListener(this)
             recognizer.startListening(intent)
-            handler.postDelayed(timeout, TIMEOUT_MS)
+            handler.postDelayed(timeout, if (isDictation) DICTATION_TIMEOUT_MS else TIMEOUT_MS)
             log.i(TAG, "Listening, session $id")
         }
 
@@ -164,7 +168,8 @@ class SpeechExtension(private val service: GlassService) {
 
         private fun textOf(results: Bundle) =
             results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                ?.firstOrNull().orEmpty().trim().trimEnd('.', '?', '!', ',')
+                ?.firstOrNull().orEmpty().trim()
+                .let { if (isDictation) it.replaceFirstChar(Char::uppercase) else it.trimEnd('.', '?', '!', ',') }
 
         override fun onReadyForSpeech(params: Bundle?) = Unit
         override fun onBeginningOfSpeech() = Unit
@@ -178,5 +183,6 @@ class SpeechExtension(private val service: GlassService) {
         private const val TAG = "SpeechExtension"
         private const val KEY_FINAL_RESULT = "final_result"
         private const val TIMEOUT_MS = 15_000L
+        private const val DICTATION_TIMEOUT_MS = 28_000L
     }
 }
