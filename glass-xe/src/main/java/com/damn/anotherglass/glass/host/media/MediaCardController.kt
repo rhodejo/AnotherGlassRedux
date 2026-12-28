@@ -6,6 +6,7 @@ import com.damn.anotherglass.glass.host.HostService
 import com.damn.anotherglass.shared.media.MediaStateData
 import com.damn.anotherglass.shared.media.MediaStateData.PlaybackStateValue
 import com.damn.glass.shared.media.MediaController.Companion.instance
+import com.damn.anotherglass.glass.host.translate.TranslateActivity
 import com.google.android.glass.timeline.LiveCard
 
 class MediaCardController(private val service: HostService) {
@@ -30,7 +31,9 @@ class MediaCardController(private val service: HostService) {
         mediaCard!!.setAction(this.playbackPendingIntent)
 
         if (!mediaCard!!.isPublished) {
-            mediaCard!!.publish(LiveCard.PublishMode.REVEAL)
+            mediaCard!!.publish(
+                if (TranslateActivity.isShown) LiveCard.PublishMode.SILENT else LiveCard.PublishMode.REVEAL
+            )
         }
     }
 

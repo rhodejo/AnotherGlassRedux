@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The camera, and translations over it -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background">
+
+    <SurfaceView
+        android:id="@+id/translate_camera"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- The picture that the wearer has stopped -->
+    <ImageView
+        android:id="@+id/translate_picture"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:visibility="gone" />
+
+    <com.damn.anotherglass.glass.host.translate.TranslationView
+        android:id="@+id/translate_texts"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <TextView
+        android:id="@+id/translate_status"
+        style="@style/Text.Footnote"
+        android:layout_width="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:background="#B3000000"
+        android:paddingBottom="8px"
+        android:paddingEnd="16px"
+        android:paddingStart="16px"
+        android:paddingTop="8px"
+        android:textColor="@color/text_primary"
+        tools:text="French" />
+
+    <!-- One of the texts in large letters -->
+    <LinearLayout
+        android:id="@+id/translate_reader"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/background"
+        android:orientation="vertical"
+        android:padding="@dimen/card_margin"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/translate_text"
+            style="@style/Text"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:lineSpacingMultiplier="1.1"
+            tools:text="Do not open this door unless there is an emergency." />
+
+        <TextView
+            android:id="@+id/translate_original"
+            style="@style/Text.Footnote"
+            android:layout_marginTop="12px"
+            android:maxLines="2"
+            android:singleLine="false"
+            tools:text="Ne pas ouvrir cette porte sauf en cas d'urgence." />
+
+        <TextView
+            android:id="@+id/translate_count"
+            style="@style/Text.Footnote"
+            android:layout_marginTop="8px"
+            android:gravity="end"
+            tools:text="1 of 3" />
+    </LinearLayout>
+</FrameLayout>

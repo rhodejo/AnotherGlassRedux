@@ -8,6 +8,8 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
+import android.hardware.Camera
+import android.util.Log
 import com.damn.anotherglass.glass.host.calendar.AgendaActivity
 import com.damn.anotherglass.glass.host.media.MediaCardController
 import com.damn.anotherglass.glass.host.media.MediaPlaybackActivity
@@ -86,6 +88,19 @@ class ScreenProbeService : HostService() {
             "timer_pick" -> open(TimerPickerActivity::class.java)
             "timer_done" -> startActivity(newTask(TimerDoneActivity::class.java)
                 .putExtra(TimerDoneActivity.EXTRA_DURATION, 5 * 60_000L))
+            "translate", "translate_menu", "translate_moved", "translate_read", "translate_read_long" -> startActivity(
+                newTask(TranslateProbeActivity::class.java).putExtra("screen", intent.getStringExtra("screen")))
+            "translate_speed" -> TranslateSpeedProbe.start()
+            // only if it opens, without a picture
+            @Suppress("DEPRECATION")
+            "camera" -> try {
+                val camera = Camera.open()
+                val sizes = camera.parameters.supportedPreviewSizes.joinToString { "${it.width}x${it.height}" }
+                camera.release()
+                Log.i("ScreenProbe", "The camera works: $sizes")
+            } catch (e: RuntimeException) {
+                Log.e("ScreenProbe", "The camera doesn't open", e)
+            }
             "flash" -> StatusOverlay.flash(this, R.string.msg_phone_not_found)
             "assistant" -> StatusOverlay(this)
                 .show(getString(R.string.assistant_listening), 4000, icon = R.drawable.ic_assistant_large)

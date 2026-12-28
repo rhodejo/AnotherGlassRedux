@@ -13,6 +13,7 @@ import androidx.annotation.NonNull;
 import com.damn.anotherglass.shared.Constants;
 import com.damn.anotherglass.shared.rpc.IRPCClient;
 import com.damn.anotherglass.shared.rpc.IMessageSerializer;
+import com.damn.anotherglass.shared.rpc.Outbox;
 import com.damn.anotherglass.shared.rpc.RPCHandler;
 import com.damn.anotherglass.shared.rpc.RPCMessage;
 import com.damn.anotherglass.shared.rpc.RPCMessageListener;
@@ -25,8 +26,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Set;
-import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.LinkedBlockingDeque;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class BluetoothClient implements IRPCClient {
@@ -46,7 +45,7 @@ public class BluetoothClient implements IRPCClient {
 
         private final Context mContext;
 
-        private final BlockingQueue<RPCMessage> mQueue = new LinkedBlockingDeque<>();
+        private final Outbox mQueue = new Outbox();
 
         private final RPCHandler mHandler;
 
@@ -168,6 +167,7 @@ public class BluetoothClient implements IRPCClient {
                         while (null != mQueue.peek()) {
                             RPCMessage message = mQueue.take();
                             serializer.writeMessage(message);
+                            mQueue.expectData(); // most of them have an answer
                             Log.v(TAG, "Message " + message.service + "/" + message.type + " was sent");
                             if (null == message.service) {
                                 Log.d(TAG, "Shutdown requested");
@@ -183,7 +183,7 @@ public class BluetoothClient implements IRPCClient {
                             mHandler.onDataReceived(objectReceived);
                             Log.v(TAG, "Message " + objectReceived.service + "/" + objectReceived.type + " was received");
                         }
-                        Sleep.sleep(100);
+                        mQueue.await();
                     }
                 }
             } finally {

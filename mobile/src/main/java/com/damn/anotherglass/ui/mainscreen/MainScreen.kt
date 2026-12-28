@@ -163,6 +163,8 @@ fun MainScreen(
                 )
             }
 
+            SettingsGroup(stringResource(R.string.group_translate)) { TranslateSettings() }
+
             SettingsGroup(stringResource(R.string.group_wifi)) {
                 ActionRow(
                     icon = Icons.Outlined.Wifi,

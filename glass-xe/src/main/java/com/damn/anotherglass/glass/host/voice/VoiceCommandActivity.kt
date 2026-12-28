@@ -32,6 +32,7 @@ class VoiceCommandActivity : Activity() {
     private lateinit var message: MessageView
     private var recorder: VoiceRecorder? = null
     private var isClosing = false
+    private val statusListener: (VoiceStatusData) -> Unit = ::onStatus
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,7 +46,7 @@ class VoiceCommandActivity : Activity() {
         )
         setContentView(message.view)
 
-        VoiceLink.listener = ::onStatus
+        VoiceLink.listener = statusListener
         recorder = VoiceRecorder(session).also { it.start() }
         handler.postDelayed({ close(R.string.voice_not_recognized) }, TIMEOUT_MS)
     }
@@ -92,7 +93,8 @@ class VoiceCommandActivity : Activity() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
-        if (recorder != null) VoiceLink.listener = null
+        // Glass can destroy this one long after it was closed, when the next one is open already
+        if (VoiceLink.listener === statusListener) VoiceLink.listener = null
         if (!isClosing) recorder?.cancel()
         super.onDestroy()
     }

@@ -5,6 +5,7 @@ import com.damn.xray.core.Logger
 import com.damn.anotherglass.logging.ALog
 import com.damn.anotherglass.shared.Constants
 import com.damn.anotherglass.shared.rpc.IRPCHost
+import com.damn.anotherglass.shared.rpc.Outbox
 import com.damn.anotherglass.shared.rpc.PingAPI
 import com.damn.anotherglass.shared.rpc.RPCHandler
 import com.damn.anotherglass.shared.rpc.RPCMessage
@@ -16,8 +17,6 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketException
 import java.net.SocketTimeoutException
-import java.util.concurrent.BlockingQueue
-import java.util.concurrent.LinkedBlockingDeque
 import kotlin.concurrent.Volatile
 
 class WiFiHost(listener: RPCMessageListener) : IRPCHost {
@@ -127,7 +126,7 @@ class WiFiHost(listener: RPCMessageListener) : IRPCHost {
     }
 
     inner class ClientSession(private val socket: Socket) : Thread() {
-        private val mQueue: BlockingQueue<RPCMessage> = LinkedBlockingDeque()
+        private val mQueue = Outbox()
         @Volatile
         private var mActive = true
 
@@ -230,6 +229,7 @@ class WiFiHost(listener: RPCMessageListener) : IRPCHost {
                                 }
                                 else -> {
                                     mHandler.onDataReceived(message)
+                                    mQueue.expectData() // voice and pictures come in parts
                                 }
                             }
                         }
@@ -241,7 +241,7 @@ class WiFiHost(listener: RPCMessageListener) : IRPCHost {
                             )
                         }
 
-                        Sleep.sleep(100)
+                        mQueue.await()
                     }
                 }
             }

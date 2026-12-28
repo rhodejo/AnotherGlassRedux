@@ -53,6 +53,12 @@
     <string name="summary_song_search_on">Ready, your YouTube key is added</string>
     <string name="summary_song_search_off">Needs a free YouTube key</string>
 
+    <string name="group_translate">Translate with the camera</string>
+    <string name="lbl_translate_from">From</string>
+    <string name="lbl_translate_to">To</string>
+    <string name="translate_any">Detect the language</string>
+    <string name="translate_phone_language">%1$s (language of this phone)</string>
+
     <string name="group_wifi">Wi-Fi</string>
     <string name="lbl_glass_wifi">Connect Glass to Wi-Fi</string>
     <string name="summary_glass_wifi">Send a network and its password to Glass</string>
@@ -92,6 +98,16 @@
     <string name="msg_youtube_key_removed">Key removed</string>
     <string name="msg_youtube_key_rejected">Not saved. Google says: %1$s</string>
     <string name="msg_youtube_key_unchecked">Key saved, but it could not be checked without internet</string>
+
+    <!-- Languages for the translation -->
+    <string name="title_translate_from">Translate from</string>
+    <string name="title_translate_to">Translate to</string>
+    <string name="msg_translate_languages">Download a language to use it without internet, each takes about 30 MB. Otherwise it is downloaded over Wi-Fi when you need it. Translations by Google, made on this phone.</string>
+    <string name="translate_downloaded">Downloaded</string>
+    <string name="translate_downloading">Downloading…</string>
+    <string name="btn_download_language">Download %1$s</string>
+    <string name="btn_delete_language">Delete %1$s</string>
+    <string name="msg_download_failed">Could not download %1$s</string>
 
     <!-- Calendar on Glass -->
     <string name="calendar_today">Today</string>

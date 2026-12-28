@@ -27,6 +27,7 @@ import com.damn.glass.shared.notifications.NotificationController;
 import com.damn.glass.shared.rpc.WiFiClient;
 import com.damn.anotherglass.glass.host.navigation.NavigationCardController;
 import com.damn.anotherglass.glass.host.notifications.NotificationsCardController;
+import com.damn.anotherglass.glass.host.translate.TranslateActivity;
 import com.damn.anotherglass.glass.host.voice.AssistantCardController;
 import com.damn.anotherglass.glass.host.voice.HeadsetAssistant;
 import com.damn.anotherglass.glass.host.voice.StatusOverlay;
@@ -38,6 +39,8 @@ import com.damn.anotherglass.shared.calendar.CalendarAPI;
 import com.damn.anotherglass.shared.device.DeviceAPI;
 import com.damn.anotherglass.shared.timer.TimerAPI;
 import com.damn.anotherglass.shared.timer.TimerData;
+import com.damn.anotherglass.shared.translate.TranslateAPI;
+import com.damn.anotherglass.shared.translate.TranslationData;
 import com.damn.anotherglass.shared.rpc.RPCMessage;
 import com.damn.anotherglass.shared.rpc.RPCMessageListener;
 import com.damn.anotherglass.shared.gps.GPSServiceAPI;
@@ -273,6 +276,9 @@ public class HostService extends Service {
         } else if (CalendarAPI.ID.equals(data.service)) {
             if (data.type.equals(AgendaData.class.getName()))
                 AgendaActivity.onAgenda(this, (AgendaData) data.payload);
+        } else if (TranslateAPI.ID.equals(data.service)) {
+            if (data.type.equals(TranslationData.class.getName()))
+                TranslateActivity.onTranslation((TranslationData) data.payload);
         } else if (WiFiAPI.ID.equals(data.service)) {
             if (data.type.equals(WiFiConfiguration.class.getName()))
                 WiFiActivity.start(this, (WiFiConfiguration) data.payload);

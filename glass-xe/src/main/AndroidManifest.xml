@@ -149,6 +149,18 @@
                 android:resource="@xml/voice_trigger_calendar" />
         </activity>
         <activity
+            android:name=".translate.TranslateActivity"
+            android:icon="@drawable/ic_translate"
+            android:label="@string/title_translate">
+            <intent-filter>
+                <action android:name="com.google.android.glass.action.VOICE_TRIGGER" />
+            </intent-filter>
+
+            <meta-data
+                android:name="com.google.android.glass.VoiceTrigger"
+                android:resource="@xml/voice_trigger_translate" />
+        </activity>
+        <activity
             android:name=".timer.TimerMenuActivity"
             android:exported="false"
             android:theme="@style/MenuTheme" />

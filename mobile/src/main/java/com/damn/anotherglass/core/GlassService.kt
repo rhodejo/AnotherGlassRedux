@@ -26,6 +26,7 @@ import com.damn.anotherglass.extensions.calendar.CalendarExtension
 import com.damn.anotherglass.extensions.navigation.NavigationExtension
 import com.damn.anotherglass.extensions.notifications.NotificationExtension
 import com.damn.anotherglass.extensions.notifications.NotificationService
+import com.damn.anotherglass.extensions.translate.TranslateExtension
 import com.damn.anotherglass.extensions.voice.SpeechExtension
 import com.damn.anotherglass.extensions.voice.VoiceCommandParser
 import com.damn.anotherglass.logging.ALog
@@ -36,6 +37,8 @@ import com.damn.anotherglass.shared.media.MediaCommandData
 import com.damn.anotherglass.shared.media.MediaStateData
 import com.damn.anotherglass.shared.calendar.AgendaRequestData
 import com.damn.anotherglass.shared.calendar.CalendarAPI
+import com.damn.anotherglass.shared.translate.TranslateAPI
+import com.damn.anotherglass.shared.translate.TranslateFrameData
 import com.damn.anotherglass.shared.voice.AssistantSessionData
 import com.damn.anotherglass.shared.voice.VoiceAPI
 import com.damn.anotherglass.shared.voice.VoiceAudioData
@@ -85,6 +88,7 @@ class GlassService
     private lateinit var mAssistant: AssistantSession
     private lateinit var mSound: SoundMonitor
     private lateinit var mCalendar: CalendarExtension
+    private lateinit var mTranslate: TranslateExtension
 
     // connected device info
     private val mDeviceName = MutableStateFlow("")
@@ -162,6 +166,11 @@ class GlassService
 
                     CalendarAPI.ID -> if (data.payload is AgendaRequestData) sendAgenda(false)
 
+                    TranslateAPI.ID -> {
+                        val payload = data.payload
+                        if (payload is TranslateFrameData) mTranslate.onFrame(payload)
+                    }
+
                     VoiceAPI.ID -> {
                         val payload = data.payload
                         if (payload is VoiceAudioData) {
@@ -185,6 +194,7 @@ class GlassService
                 mSpeech.stop()
                 mAssistant.stop()
                 mSound.stop()
+                mTranslate.stop()
                 mMedia.stop()
                 mMediaState.value = null
                 mConnectedDevice.value = null
@@ -211,6 +221,7 @@ class GlassService
         mAssistant = AssistantSession(this, lifecycleScope)
         mSound = SoundMonitor(this)
         mCalendar = CalendarExtension(this, lifecycleScope)
+        mTranslate = TranslateExtension(this, lifecycleScope)
         mGPS = GPSExtension(this)
         mMedia = MediaExtension(this) { mediaState ->
             mMediaState.value = mediaState
@@ -248,6 +259,7 @@ class GlassService
         mSpeech.stop()
         mAssistant.stop()
         mSound.stop()
+        mTranslate.stop()
         mMedia.stop()
         mMediaState.value = null
         mHost.stop()

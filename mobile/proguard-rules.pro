@@ -26,3 +26,7 @@
 # Class.forName() in JsonMessageSerializer, and their fields/enum constants are
 # accessed by name by Gson. Renaming any of them breaks deserialization.
 -keep class com.damn.anotherglass.shared.** { *; }
+
+# ML Kit creates its parts by their class names. Its own rule keeps the classes, but not the
+# constructors, and translating crashes without them.
+-keepclassmembers class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }

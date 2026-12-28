@@ -47,6 +47,26 @@
     <string name="agenda_empty">Nothing planned for the next 7 days</string>
     <string name="agenda_disabled">Turn on Calendar in the phone app</string>
 
+    <!-- Translation with the camera -->
+    <string name="title_translate">Translate</string>
+    <string name="translate_hint">Swipe to zoom, tap to hold the picture</string>
+    <string name="translate_searching">Looking for text…</string>
+    <string name="translate_working">Translating…</string>
+    <string name="translate_nothing">No text found, tap to go on</string>
+    <string name="translate_detecting">Detecting the language…</string>
+    <string name="translate_preparing">Your phone is getting ready…</string>
+    <string name="translate_downloading">Your phone is downloading %1$s…</string>
+    <string name="translate_needs_download">Download %1$s in the phone app first</string>
+    <string name="translate_same">This is %1$s already</string>
+    <string name="translate_unsupported">Your phone can\'t translate this</string>
+    <!-- Name of the language -->
+    <string name="translate_from">%1$s</string>
+    <string name="translate_from_still">%1$s. Swipe to read, tap to go on</string>
+    <string name="translate_zoom">Zoom %1$.1f×</string>
+    <string name="translate_count">%1$d of %2$d</string>
+    <string name="translate_camera_busy">The camera is busy. If it stays like this, restart Glass.</string>
+    <string name="translate_stopped">Translation has stopped</string>
+
     <!-- Connection to the phone -->
     <string name="title_activity_card_service">AnotherGlass</string>
     <string name="action_disconnect">Disconnect</string>

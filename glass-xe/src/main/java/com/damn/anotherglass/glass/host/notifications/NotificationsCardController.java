@@ -13,6 +13,7 @@ import android.widget.RemoteViews;
 
 import com.damn.anotherglass.glass.host.BroadcastingStopMenuActivity;
 import com.damn.anotherglass.glass.host.HostService;
+import com.damn.anotherglass.glass.host.translate.TranslateActivity;
 import com.damn.anotherglass.shared.notifications.NotificationData;
 import com.damn.glass.shared.notifications.NotificationController;
 import com.damn.glass.shared.notifications.NotificationId;
@@ -101,8 +102,9 @@ public class NotificationsCardController extends BroadcastReceiver {
         mStackedCard.setAction(pendingIntent);
 
         if (!mStackedCard.isPublished())
-            mStackedCard.publish(LiveCard.PublishMode.REVEAL);
-        else if (isNew)
+            mStackedCard.publish(TranslateActivity.isShown()
+                    ? LiveCard.PublishMode.SILENT : LiveCard.PublishMode.REVEAL);
+        else if (isNew && !TranslateActivity.isShown())
             mStackedCard.navigate();
     }
 

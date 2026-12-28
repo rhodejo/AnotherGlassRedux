@@ -15,6 +15,7 @@ import com.damn.xray.android.adapters.ALog;
 import com.damn.anotherglass.shared.Constants;
 import com.damn.anotherglass.shared.rpc.IMessageSerializer;
 import com.damn.anotherglass.shared.rpc.IRPCHost;
+import com.damn.anotherglass.shared.rpc.Outbox;
 import com.damn.anotherglass.shared.rpc.RPCHandler;
 import com.damn.anotherglass.shared.rpc.RPCMessage;
 import com.damn.anotherglass.shared.rpc.RPCMessageListener;
@@ -26,8 +27,6 @@ import com.damn.anotherglass.shared.utility.Sleep;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.LinkedBlockingDeque;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 
@@ -85,7 +84,7 @@ public class BluetoothHost implements IRPCHost {
         private final Context mContext;
         private BluetoothServerSocket serverSocket; // should use atomic reference, but it's not that critical
 
-        private final BlockingQueue<RPCMessage> mQueue = new LinkedBlockingDeque<>();
+        private final Outbox mQueue = new Outbox();
 
         public WorkerThread(Context context) {
             mContext = context;
@@ -169,12 +168,13 @@ public class BluetoothHost implements IRPCHost {
                             if (null == objectReceived || null == objectReceived.service)
                                 return; // shutdown requested
                             mHandler.onDataReceived(objectReceived);
+                            mQueue.expectData(); // voice and pictures come in parts
                         }
                         while (null != mQueue.peek()) {
                             RPCMessage message = mQueue.take();
                             serializer.writeMessage(message);
                         }
-                        Sleep.sleep(100);
+                        mQueue.await();
                     }
                 }
             }

@@ -5,7 +5,7 @@
 
 Companion application to handle **Google Glass Explorer Edition** and **Google Glass Enterprise Edition** communication with a phone without the official "My Glass" application and related Google Services.
 
-This is a fork of [inckie/AnotherGlass](https://github.com/inckie/AnotherGlass) that adds navigation, voice commands, the phone's assistant, an agenda and a timer for the Explorer Edition.
+This is a fork of [inckie/AnotherGlass](https://github.com/inckie/AnotherGlass) that adds navigation, voice commands, the phone's assistant, translation with the camera, an agenda and a timer for the Explorer Edition.
 
 | Feature | Explorer Edition | Enterprise Edition |
 | --- | --- | --- |
@@ -17,6 +17,7 @@ This is a fork of [inckie/AnotherGlass](https://github.com/inckie/AnotherGlass) 
 | Google Maps directions, with a moving map | Yes | No |
 | Voice commands for the phone | Yes | No |
 | Talk to the phone's assistant (Gemini) | Yes | No |
+| Translate signs and menus with the camera | Yes | No |
 | Agenda from the calendar of the phone | Yes | No |
 | Timer | Yes | No |
 | Send a Wi-Fi network from the phone to Glass | Yes | No |
@@ -44,7 +45,7 @@ For the Explorer Edition, without building anything. You need:
 3. Download the `AnotherGlass-glass-explorer` file to the computer, and install it from the same folder:
 
 ```
-adb install -r AnotherGlass-glass-explorer-1.0.apk
+adb install -r AnotherGlass-glass-explorer-1.1.apk
 ```
 
 **Connect them**
@@ -55,7 +56,7 @@ adb install -r AnotherGlass-glass-explorer-1.0.apk
 
 Then turn on what you want to use in the phone application, Android asks for the permissions. See [Running](#running) for the settings and other ways to connect.
 
-New versions install over the old one the same way, and keep the settings.
+New versions install over the old one the same way, and keep the settings. Update the phone and Glass together, new features need both. Turn on the switch in the phone application again afterwards.
 
 ## Building
 
@@ -117,6 +118,7 @@ Glass keeps trying for about 30 seconds, or longer if the phone is out of range.
 | `Open apps by voice` | Lets voice commands open Maps and YouTube Music. Needs "display over other apps" |
 | `Assistant answers` | Answers of Gemini as text. Needs the accessibility service of AnotherGlass |
 | `Play songs by name` | Finds songs for voice commands. Needs a YouTube API key |
+| `Translate with the camera` | The languages, and which ones to keep on the phone |
 | `Notification filters` | Which notifications go to Glass |
 | `Connect Glass to Wi-Fi` | Sends a network name and password to Glass, which only supports 2.4 GHz |
 | `Show QR code` | The address of the phone, for a connection over Wi-Fi |
@@ -186,6 +188,27 @@ If Glass shows "Reconnecting to your phone…", the Bluetooth link didn't let th
 
 Glass takes every refusal of the phone for a failed phone call, and leaves an "Unknown" call in the timeline that applications can't remove. The application avoids causing them, but if the phone is busy at that moment, there can still be one. Delete it by hand.
 
+## Translation with the camera (Explorer Edition)
+
+Say "ok glass, translate this", and look at a sign or a menu. Glass shows what its camera sees, with the translation over the original text.
+
+| Do | What happens |
+| --- | --- |
+| Swipe | Zooms in and out |
+| Tap | Holds the picture, to look at it calmly. Tap again to go on |
+| Swipe while the picture is held | Shows the texts one by one in large letters |
+| Swipe down | Goes back |
+
+The phone finds out the language and translates to its own one. Over Bluetooth, a new translation takes one to three seconds, and it stays on its text meanwhile if you move your head. Choose others under `Translate with the camera` in the phone application.
+
+* It reads languages with Latin letters, Chinese, Japanese, Korean, Hindi and Marathi. It can't read others, such as Russian, Greek, Arabic or Thai, but it can translate to them.
+* A language takes about 30 MB. The phone downloads it the first time it is needed, only over Wi-Fi without a data limit. Download it in the application before a trip, then it works without internet.
+* It uses [ML Kit](https://developers.google.com/ml-kit) of Google, and needs Google Play services. Pictures and texts are translated on the phone, and are not stored or sent anywhere else. ML Kit reports to Google how it is used and how well it works, [without the pictures and texts](https://developers.google.com/ml-kit/android-data-disclosure).
+* Notifications and music wait in the timeline meanwhile, only directions and timers still come up.
+* The camera takes a lot of power. The screen closes after 3 minutes without anything new.
+
+Translations by Google.
+
 ## Timer (Explorer Edition)
 
 Say "ok glass, start a timer", swipe to choose how long, and tap to start. Or ask the phone for any time, for example "set a timer for an hour and a half".
@@ -206,7 +229,7 @@ Notifications of the phone appear in the timeline of Glass. On the Explorer Edit
 
 Originally, Glass application was serving as a host, and mobile was supposed to connect to it when some updates needed to be passed over, like notification status change or URL intent. But it turned out that the primary use case for the service was to serve as a GPS location provider, since most of my glassware is relying directly on web backends through tethered connection, so I switched the roles. In the future, I can add some 'temporary disconnected' state, when the Glass side will disconnect from the mobile application, but will open listening port so mobile application can 'knock' to re-instantiate the connection.
 
-Data is sent as JSON Lines. Java object stream is supported too, see `SerializerProvider`.
+Data is sent as JSON Lines. If a message has a number as `attachment`, that many bytes follow after its line, which is faster for pictures. Java object stream is supported too, see `SerializerProvider`.
 
 ## Media Playback Controls
 

@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.damn.anotherglass.shared.Constants
 import com.damn.anotherglass.shared.rpc.IRPCClient
+import com.damn.anotherglass.shared.rpc.Outbox
 import com.damn.anotherglass.shared.rpc.PingAPI
 import com.damn.anotherglass.shared.rpc.RPCHandler
 import com.damn.anotherglass.shared.rpc.RPCMessage
@@ -12,8 +13,6 @@ import com.damn.anotherglass.shared.rpc.SerializerProvider
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.SocketTimeoutException
-import java.util.concurrent.BlockingQueue
-import java.util.concurrent.LinkedBlockingDeque
 
 class WiFiClient(private val hostIP: String? = null) : IRPCClient {
 
@@ -54,7 +53,7 @@ class WiFiClient(private val hostIP: String? = null) : IRPCClient {
     ) : Thread() {
 
         private val handler: RPCHandler = RPCHandler(listener)
-        private val queue: BlockingQueue<RPCMessage> = LinkedBlockingDeque()
+        private val queue = Outbox()
 
         @Volatile
         private var active = true
@@ -142,6 +141,7 @@ class WiFiClient(private val hostIP: String? = null) : IRPCClient {
                         while (queue.peek() != null) {
                             val message = queue.take()
                             serializer.writeMessage(message)
+                            queue.expectData() // most of them have an answer
                             lastSentTime = System.currentTimeMillis()
                             if (message.service == null) {
                                 try {
@@ -192,7 +192,7 @@ class WiFiClient(private val hostIP: String? = null) : IRPCClient {
                         }
 
                         try {
-                            sleep(100)
+                            queue.await()
                         } catch (_: InterruptedException) {
                             if (!active && queue.peek() == null) {
                                 return

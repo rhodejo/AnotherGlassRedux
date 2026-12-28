@@ -68,6 +68,16 @@ class Settings(context: Context) {
         get() = preferences.getString(YOUTUBE_API_KEY, null).orEmpty()
         set(key) = preferences.edit { putString(YOUTUBE_API_KEY, key) }
 
+    /** Codes such as "fr". Empty to find it out for each text. */
+    var translateFrom: String
+        get() = preferences.getString(TRANSLATE_FROM, null).orEmpty()
+        set(language) = preferences.edit { putString(TRANSLATE_FROM, language) }
+
+    /** Empty for the language of the phone. */
+    var translateTo: String
+        get() = preferences.getString(TRANSLATE_TO, null).orEmpty()
+        set(language) = preferences.edit { putString(TRANSLATE_TO, language) }
+
     companion object {
         private const val sPreferencesName = "anotherglass"
         const val GPS_ENABLED = "gps_enabled"
@@ -76,5 +86,7 @@ class Settings(context: Context) {
         const val CALENDAR_ENABLED = "calendar_enabled"
         const val HOST_MODE = "host_mode"
         const val YOUTUBE_API_KEY = "youtube_api_key"
+        const val TRANSLATE_FROM = "translate_from"
+        const val TRANSLATE_TO = "translate_to"
     }
 }
